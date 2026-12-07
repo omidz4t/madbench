@@ -3,6 +3,7 @@
 package message
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
@@ -105,6 +106,100 @@ func BuildEncryptedMIME(from string, to []string, subject, body string, recipien
 	fmt.Fprintf(&sb, "--%s--\r\n", boundary)
 
 	return msgID, []byte(sb.String()), nil
+}
+
+// BuildEncryptedAttachmentMIME constructs a valid RFC 3156 multipart/encrypted OpenPGP/MIME
+// message carrying an arbitrary raw binary attachment (e.g. a 20 MB video/photo/archive).
+// Using raw high-entropy bytes avoids compression collapse so the armored wire size accurately
+// matches real-world Delta Chat media transfers (~1.37x payload size).
+func BuildEncryptedAttachmentMIME(from string, to []string, subject string, payload []byte, recipientPubKeys []*crypto.Key) (msgID string, raw []byte, err error) {
+	if len(to) == 0 {
+		return "", nil, fmt.Errorf("at least one recipient is required")
+	}
+	if len(recipientPubKeys) == 0 {
+		return "", nil, fmt.Errorf("at least one recipient public key is required")
+	}
+
+	pgp := crypto.PGP()
+	ring, err := crypto.NewKeyRing(recipientPubKeys[0])
+	if err != nil {
+		return "", nil, fmt.Errorf("init keyring: %w", err)
+	}
+	for _, k := range recipientPubKeys[1:] {
+		if err := ring.AddKey(k); err != nil {
+			return "", nil, fmt.Errorf("add recipient key: %w", err)
+		}
+	}
+
+	enc, err := pgp.Encryption().Recipients(ring).New()
+	if err != nil {
+		return "", nil, fmt.Errorf("init encryption: %w", err)
+	}
+
+	const innerHeader = "Content-Type: application/octet-stream; name=\"attachment.bin\"\r\nContent-Transfer-Encoding: binary\r\n\r\n"
+	inner := make([]byte, len(innerHeader)+len(payload))
+	copy(inner, innerHeader)
+	copy(inner[len(innerHeader):], payload)
+
+	pgpMsg, err := enc.Encrypt(inner)
+	inner = nil // allow GC before armoring multi-MB payloads
+	if err != nil {
+		return "", nil, fmt.Errorf("encrypt attachment: %w", err)
+	}
+	armored, err := pgpMsg.ArmorBytes()
+	pgpMsg = nil
+	if err != nil {
+		return "", nil, fmt.Errorf("armor attachment: %w", err)
+	}
+
+	idHex := randomHex(12)
+	domain := "relay.local"
+	if _, d, ok := strings.Cut(from, "@"); ok && d != "" {
+		domain = d
+	}
+	msgID = fmt.Sprintf("<rp.%s@%s>", idHex, domain)
+	boundary := "rp_bnd_" + randomHex(8)
+
+	// Pre-allocate exact buffer size (armored + ~1.6% for LF->CRLF + MIME headers) in one pass.
+	var buf bytes.Buffer
+	buf.Grow(len(armored) + len(armored)/32 + 1024)
+	fmt.Fprintf(&buf, "From: <%s>\r\n", from)
+	fmt.Fprintf(&buf, "To: %s\r\n", formatAddrList(to))
+	fmt.Fprintf(&buf, "Subject: %s\r\n", subject)
+	fmt.Fprintf(&buf, "Date: %s\r\n", time.Now().UTC().Format(time.RFC1123Z))
+	fmt.Fprintf(&buf, "Message-ID: %s\r\n", msgID)
+	buf.WriteString("Chat-Version: 1.0\r\n")
+	buf.WriteString("MIME-Version: 1.0\r\n")
+	fmt.Fprintf(&buf, "Content-Type: multipart/encrypted; protocol=\"application/pgp-encrypted\"; boundary=\"%s\"\r\n", boundary)
+	buf.WriteString("\r\n")
+	fmt.Fprintf(&buf, "--%s\r\n", boundary)
+	buf.WriteString("Content-Type: application/pgp-encrypted\r\n")
+	buf.WriteString("Content-Description: PGP/MIME version identification\r\n\r\n")
+	buf.WriteString("Version: 1\r\n")
+	fmt.Fprintf(&buf, "--%s\r\n", boundary)
+	buf.WriteString("Content-Type: application/octet-stream; name=\"encrypted.asc\"\r\n")
+	buf.WriteString("Content-Disposition: inline; filename=\"encrypted.asc\"\r\n\r\n")
+
+	// Normalize LF -> CRLF without multi-copy string allocations.
+	start := 0
+	for i := 0; i < len(armored); i++ {
+		if armored[i] == '\n' {
+			if i > start && armored[i-1] == '\r' {
+				buf.Write(armored[start : i+1])
+			} else {
+				buf.Write(armored[start:i])
+				buf.WriteString("\r\n")
+			}
+			start = i + 1
+		}
+	}
+	if start < len(armored) {
+		buf.Write(armored[start:])
+		buf.WriteString("\r\n")
+	}
+	fmt.Fprintf(&buf, "--%s--\r\n", boundary)
+
+	return msgID, buf.Bytes(), nil
 }
 
 func formatAddrList(addrs []string) string {

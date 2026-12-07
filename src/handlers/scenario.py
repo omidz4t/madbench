@@ -59,7 +59,15 @@ STAGE_SCENARIOS: dict[int, list[str]] = {
     0: ["provision-bench", "ping"],
     1: ["idle-scale", "stress-10w", "stress-30w", "max-throughput", "single-sender-burst"],
     2: ["realistic-chat", "fan-in", "ramp-load"],
-    3: ["group-media-storm", "group-reply-cascade", "large-group-chat", "group-federated", "group-rcpt-limit", "soak"],
+    3: [
+        "group-media-storm",
+        "group-reply-cascade",
+        "large-group-chat",
+        "large-file-transfer",
+        "group-federated",
+        "group-rcpt-limit",
+        "soak",
+    ],
 }
 
 WAN_PROFILE_NETEM: dict[str, tuple[int, int, float]] = {

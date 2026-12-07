@@ -456,3 +456,67 @@ class LargeGroupChatScenario(Scenario):
                 duration_sec=round(time.monotonic() - started, 3),
                 error=str(exc),
             )
+
+
+class LargeFileTransferScenario(Scenario):
+    """[G6] Concurrent multi-user 20 MB file transfers (1:1 + 25-member group drop + bg text)."""
+
+    name = "large-file-transfer"
+    description = (
+        "[G6] Multi-user 20 MB encrypted attachment transfer: 6 concurrent 1:1 20 MB pairs + "
+        "1x 20 MB 25-member group fan-out drop + concurrent 1:1 text latency isolation."
+    )
+
+    def run(self, ctx: ScenarioContext) -> ScenarioResult:
+        started = time.monotonic()
+        users = max(8, int(ctx.params.get("users", 28)))
+        group_size = max(4, min(users - 2, int(ctx.params.get("group_size", 25))))
+        pairs = max(1, int(ctx.params.get("senders", 6)))
+        media_bytes = max(32768, int(ctx.params.get("media_bytes", 20_000_000)))
+        body_bytes = max(512, int(ctx.params.get("payload_bytes", 1024)))
+        drain = str(ctx.params.get("drain", "180s"))
+        src_cidr = "10.100.128.0/17" if ctx.vlan_ip else ""
+
+        cmd = [
+            "chat-swarm",
+            "-domain",
+            ctx.target_domain,
+            "-mode",
+            "large-file",
+            "-users",
+            str(users),
+            "-group-size",
+            str(group_size),
+            "-senders",
+            str(pairs),
+            "-body-bytes",
+            str(body_bytes),
+            "-media-bytes",
+            str(media_bytes),
+            "-drain",
+            drain,
+        ]
+        if src_cidr:
+            cmd.extend(["-src-cidr", src_cidr])
+        try:
+            out = _exec_relay_ping(ctx, cmd, timeout=480.0)
+            delivered = int(out.get("delivered_deliveries", 0))
+            expected = int(out.get("expected_deliveries", pairs + max(1, group_size - 1)))
+            ratio = (delivered / expected) if expected > 0 else 0.0
+            return ScenarioResult(
+                scenario=self.name,
+                target_role=ctx.target_role,
+                target_domain=ctx.target_domain,
+                ok=ratio >= 0.99 and int(out.get("send_errors", 0)) == 0,
+                duration_sec=round(time.monotonic() - started, 3),
+                metrics=out,
+            )
+        except Exception as exc:
+            return ScenarioResult(
+                scenario=self.name,
+                target_role=ctx.target_role,
+                target_domain=ctx.target_domain,
+                ok=False,
+                duration_sec=round(time.monotonic() - started, 3),
+                error=str(exc),
+            )

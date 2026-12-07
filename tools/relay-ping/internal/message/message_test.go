@@ -71,3 +71,37 @@ func TestBuildEncryptedMIMEAndDecryptRoundTrip(t *testing.T) {
 		t.Fatalf("decrypted body mismatch: %q", string(plain.Bytes()))
 	}
 }
+
+func TestBuildEncryptedAttachmentMIMEPreservesSize(t *testing.T) {
+	bob, err := GenerateKey("bob@relay.test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bobPub, err := bob.Key.ToPublic()
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload := make([]byte, 256*1024)
+	for i := range payload {
+		payload[i] = byte((i*131 + i/7) ^ 0x5a)
+	}
+	msgID, raw, err := BuildEncryptedAttachmentMIME(
+		"alice@relay.test",
+		[]string{"bob@relay.test"},
+		"large-file",
+		payload,
+		[]*crypto.Key{bobPub},
+	)
+	if err != nil {
+		t.Fatalf("BuildEncryptedAttachmentMIME failed: %v", err)
+	}
+	if !strings.HasPrefix(msgID, "<rp.") {
+		t.Fatalf("unexpected msgID: %q", msgID)
+	}
+	if len(raw) < len(payload) {
+		t.Fatalf("expected armored wire >= payload (%d), got %d", len(payload), len(raw))
+	}
+	if !strings.Contains(string(raw[:512]), "multipart/encrypted") {
+		t.Fatalf("missing multipart/encrypted header")
+	}
+}

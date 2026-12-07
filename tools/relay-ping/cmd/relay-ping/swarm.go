@@ -24,6 +24,7 @@ import (
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
 	"github.com/emersion/go-sasl"
+	"github.com/emersion/go-smtp"
 
 	"madbench/tools/relay-ping/internal/chatmail"
 	"madbench/tools/relay-ping/internal/mailtransport"
@@ -349,9 +350,12 @@ type SwarmResult struct {
 	ExpectedRecvs  int                        `json:"expected_deliveries"`
 	DeliveredRecvs int                        `json:"delivered_deliveries"`
 	SendErrors     int                        `json:"send_errors"`
-	DeliveryRatio  float64                    `json:"delivery_ratio"`
-	WireAvgBytes   int                        `json:"wire_avg_bytes,omitempty"`
-	SMTPDialAuthMs LatencyStats               `json:"smtp_dial_auth_ms,omitempty"`
+	DeliveryRatio   float64                    `json:"delivery_ratio"`
+	WireAvgBytes    int                        `json:"wire_avg_bytes,omitempty"`
+	TotalUploadMB   float64                    `json:"total_upload_mb,omitempty"`
+	TotalDownloadMB float64                    `json:"total_download_mb,omitempty"`
+	ThroughputMBs   float64                    `json:"throughput_mb_s,omitempty"`
+	SMTPDialAuthMs  LatencyStats               `json:"smtp_dial_auth_ms,omitempty"`
 	SMTPRcptMs     LatencyStats               `json:"smtp_rcpt_ms,omitempty"`
 	SMTPDataMs     LatencyStats               `json:"smtp_data_ms,omitempty"`
 	SMTPSubmitMs   LatencyStats               `json:"smtp_submit_ms"`
@@ -461,9 +465,11 @@ func RunChatSwarm(ctx context.Context, accounts []chatmail.Account, cfg SwarmCon
 		rcptLats   []float64
 		dataLats   []float64
 		smtpLats   []float64
-		wireBytes  int64
-		wireCount  int64
-		errMu      sync.Mutex
+		wireBytes       int64
+		wireCount       int64
+		uploadedBytes   int64
+		downloadedBytes int64
+		errMu           sync.Mutex
 		sampleErr  []string
 		sendErrs   int64
 		sentCount  int64
@@ -562,23 +568,46 @@ func RunChatSwarm(ctx context.Context, accounts []chatmail.Account, cfg SwarmCon
 					UID:         true,
 					BodySection: []*imap.FetchItemBodySection{{Peek: true}},
 				}
-				msgs, err := cli.Fetch(seqSet, fetchOpts).Collect()
-				if err != nil || len(msgs) == 0 {
-					return
-				}
+				fetchCmd := cli.Fetch(seqSet, fetchOpts)
 				var uidSet imap.UIDSet
-				for _, m := range msgs {
-					if _, dup := seenUIDs[m.UID]; dup {
-						continue
-					}
-					seenUIDs[m.UID] = struct{}{}
-					uidSet.AddNum(m.UID)
-					var raw []byte
-					for _, b := range m.BodySection {
-						raw = b.Bytes
+				for {
+					msg := fetchCmd.Next()
+					if msg == nil {
 						break
 					}
-					msgID := strings.Trim(extractHeaderValue(raw, "Message-ID"), "<> ")
+					var uid imap.UID
+					var headBuf [4096]byte
+					var headLen int
+					var bodyBytes int64
+					for {
+						item := msg.Next()
+						if item == nil {
+							break
+						}
+						switch d := item.(type) {
+						case imapclient.FetchItemDataUID:
+							uid = d.UID
+						case imapclient.FetchItemDataBodySection:
+							if d.Literal != nil {
+								n, _ := io.ReadFull(d.Literal, headBuf[:])
+								headLen = n
+								bodyBytes += int64(n)
+								if drained, _ := io.Copy(io.Discard, d.Literal); drained > 0 {
+									bodyBytes += drained
+								}
+							}
+						}
+					}
+					if uid == 0 {
+						continue
+					}
+					if _, dup := seenUIDs[uid]; dup {
+						continue
+					}
+					seenUIDs[uid] = struct{}{}
+					uidSet.AddNum(uid)
+					atomic.AddInt64(&downloadedBytes, bodyBytes)
+					msgID := strings.Trim(extractHeaderValue(headBuf[:headLen], "Message-ID"), "<> ")
 					if msgID != "" {
 						trackMu.RLock()
 						tm := tracked[msgID]
@@ -598,6 +627,7 @@ func RunChatSwarm(ctx context.Context, accounts []chatmail.Account, cfg SwarmCon
 						}
 					}
 				}
+				_ = fetchCmd.Close()
 				if len(uidSet) > 0 {
 					_ = cli.Store(uidSet, &imap.StoreFlags{
 						Op:     imap.StoreFlagsAdd,
@@ -728,6 +758,7 @@ func RunChatSwarm(ctx context.Context, accounts []chatmail.Account, cfg SwarmCon
 			smtpMu.Lock()
 			smtpLats = append(smtpLats, smtpMs)
 			smtpMu.Unlock()
+			atomic.AddInt64(&uploadedBytes, int64(len(wire)))
 			atomic.AddInt64(&sentCount, 1)
 		}()
 	}
@@ -744,7 +775,11 @@ func RunChatSwarm(ctx context.Context, accounts []chatmail.Account, cfg SwarmCon
 			atomic.AddInt64(&wireBytes, int64(len(wire)))
 			atomic.AddInt64(&wireCount, 1)
 
-			opts := &mailtransport.DialOptions{LocalIP: ipPool.ipFor(senderIdx), Timeout: 30 * time.Second}
+			dialTimeout := 30 * time.Second
+			if len(wire) > 1024*1024 {
+				dialTimeout = 120 * time.Second
+			}
+			opts := &mailtransport.DialOptions{LocalIP: ipPool.ipFor(senderIdx), Timeout: dialTimeout}
 			tlsCfg := mailtransport.TLSConfig(hostOf(sender.SMTPAddress), true)
 			var (
 				sendErr    error
@@ -785,7 +820,8 @@ func RunChatSwarm(ctx context.Context, accounts []chatmail.Account, cfg SwarmCon
 				tm.scheduledAt = tSub
 				tm.mu.Unlock()
 
-				if merr := c.Mail(sender.Username, nil); merr != nil {
+				mailOpts := &smtp.MailOptions{Size: int64(len(wire))}
+				if merr := c.Mail(sender.Username, mailOpts); merr != nil {
 					_ = c.Close()
 					sendErr = merr
 					continue
@@ -844,6 +880,7 @@ func RunChatSwarm(ctx context.Context, accounts []chatmail.Account, cfg SwarmCon
 			dataLats = append(dataLats, dataMs)
 			smtpLats = append(smtpLats, submitMs)
 			smtpMu.Unlock()
+			atomic.AddInt64(&uploadedBytes, int64(len(wire)))
 			atomic.AddInt64(&sentCount, 1)
 		}()
 	}
@@ -852,6 +889,197 @@ func RunChatSwarm(ctx context.Context, accounts []chatmail.Account, cfg SwarmCon
 	tRunStart := time.Now()
 
 	switch cfg.Mode {
+	case "large-file":
+		// Concurrent multi-user large-file transfer (default 20 MB raw -> ~27.3 MB armored OpenPGP/MIME):
+		// Phase 1: N simultaneous distinct 1:1 20 MB uploads & downloads (default 6 pairs).
+		// Phase 2: 1 sender drops a 20 MB file into a K-member active group (default 25 members, 24 concurrent downloads).
+		// Continuous bg_text canary runs throughout to verify text chat latency isolation under heavy file I/O.
+		fileBytes := cfg.MediaBytes
+		if fileBytes < 1024 {
+			fileBytes = 20_000_000
+		}
+		pairs := cfg.Senders
+		if pairs <= 0 {
+			pairs = 6
+		}
+		// Reserve 2 dedicated accounts for background 1:1 text canary when available.
+		hasBg := len(accounts) >= 4
+		availForFiles := len(accounts)
+		if hasBg {
+			availForFiles = len(accounts) - 2
+		}
+		if pairs*2 > availForFiles {
+			pairs = maxInt(1, availForFiles/2)
+		}
+		grpSize := minInt(cfg.GroupSize, availForFiles)
+		if grpSize < 2 {
+			grpSize = availForFiles
+		}
+
+		// High-entropy incompressible attachment payload (matches video/photo/zip reality).
+		rawFile := make([]byte, fileBytes)
+		prng := rand.New(rand.NewSource(424242))
+		_, _ = prng.Read(rawFile)
+
+		type prebuiltFile struct {
+			class      string
+			senderIdx  int
+			rcptEmails []string
+			msgID      string
+			wire       []byte
+		}
+
+		phase1 := make([]prebuiltFile, pairs)
+		for p := 0; p < pairs; p++ {
+			sIdx := p * 2
+			rIdx := p*2 + 1
+			encMu.Lock()
+			rawID, wire, err := message.BuildEncryptedAttachmentMIME(
+				accounts[sIdx].Username,
+				[]string{accounts[rIdx].Username},
+				fmt.Sprintf("madbench-file-1to1-%d", p+1),
+				rawFile,
+				[]*crypto.Key{keys[rIdx]},
+			)
+			encMu.Unlock()
+			if err != nil {
+				cancelWorkers()
+				workerWg.Wait()
+				return SwarmResult{}, fmt.Errorf("large-file pre-encrypt 1to1: %w", err)
+			}
+			phase1[p] = prebuiltFile{
+				class:      "file_1to1",
+				senderIdx:  sIdx,
+				rcptEmails: []string{accounts[rIdx].Username},
+				msgID:      strings.Trim(rawID, "<> "),
+				wire:       wire,
+			}
+		}
+
+		grpSender := minInt(pairs*2, grpSize-1)
+		grpRcpts := make([]string, 0, grpSize-1)
+		grpKeys := make([]*crypto.Key, 0, grpSize-1)
+		for m := 0; m < grpSize; m++ {
+			if m == grpSender {
+				continue
+			}
+			grpRcpts = append(grpRcpts, accounts[m].Username)
+			grpKeys = append(grpKeys, keys[m])
+		}
+		encMu.Lock()
+		grpRawID, grpWire, err := message.BuildEncryptedAttachmentMIME(
+			accounts[grpSender].Username,
+			grpRcpts,
+			"madbench-file-group",
+			rawFile,
+			grpKeys,
+		)
+		encMu.Unlock()
+		rawFile = nil // release plaintext before timing starts
+		if err != nil {
+			cancelWorkers()
+			workerWg.Wait()
+			return SwarmResult{}, fmt.Errorf("large-file pre-encrypt group: %w", err)
+		}
+		phase2 := prebuiltFile{
+			class:      "file_group",
+			senderIdx:  grpSender,
+			rcptEmails: grpRcpts,
+			msgID:      strings.Trim(grpRawID, "<> "),
+			wire:       grpWire,
+		}
+
+		// Pre-encrypt background text isolation canary messages so crypto stays outside timing.
+		var bgMsgs []prebuiltFile
+		if hasBg {
+			bgA := len(accounts) - 2
+			bgB := len(accounts) - 1
+			bgPayload := string(bytes.Repeat([]byte("T"), maxInt(512, cfg.BodyBytes)))
+			for i := 0; i < 12; i++ {
+				sIdx, rIdx := bgA, bgB
+				if i%2 == 1 {
+					sIdx, rIdx = bgB, bgA
+				}
+				encMu.Lock()
+				rawID, wire, err := message.BuildEncryptedMIME(
+					accounts[sIdx].Username,
+					[]string{accounts[rIdx].Username},
+					fmt.Sprintf("madbench-bg-text-%d", i+1),
+					bgPayload,
+					[]*crypto.Key{keys[rIdx]},
+				)
+				encMu.Unlock()
+				if err != nil {
+					cancelWorkers()
+					workerWg.Wait()
+					return SwarmResult{}, fmt.Errorf("large-file pre-encrypt bg: %w", err)
+				}
+				bgMsgs = append(bgMsgs, prebuiltFile{
+					class:      "bg_text",
+					senderIdx:  sIdx,
+					rcptEmails: []string{accounts[rIdx].Username},
+					msgID:      strings.Trim(rawID, "<> "),
+					wire:       wire,
+				})
+			}
+		}
+
+		tRunStart = time.Now()
+		// Start background 1:1 text canary concurrently with Phase 1 & Phase 2.
+		bgDone := make(chan struct{})
+		if len(bgMsgs) > 0 {
+			go func() {
+				defer close(bgDone)
+				for i, bm := range bgMsgs {
+					if ctx.Err() != nil {
+						return
+					}
+					dispatchPrebuilt(bm.class, bm.senderIdx, bm.rcptEmails, bm.msgID, bm.wire)
+					if i+1 < len(bgMsgs) {
+						select {
+						case <-time.After(450 * time.Millisecond):
+						case <-ctx.Done():
+							return
+						}
+					}
+				}
+			}()
+		} else {
+			close(bgDone)
+		}
+
+		// Phase 1: fire all N 1:1 20 MB transfers simultaneously, then wait for delivery before Phase 2.
+		for _, pf := range phase1 {
+			dispatchPrebuilt(pf.class, pf.senderIdx, pf.rcptEmails, pf.msgID, pf.wire)
+		}
+		p1Deadline := time.Now().Add(cfg.Drain)
+		for time.Now().Before(p1Deadline) {
+			doneP1 := true
+			for _, pf := range phase1 {
+				trackMu.RLock()
+				tm := tracked[pf.msgID]
+				trackMu.RUnlock()
+				if tm == nil {
+					doneP1 = false
+					break
+				}
+				tm.mu.Lock()
+				got := len(tm.recvTimes)
+				tm.mu.Unlock()
+				if got < 1 {
+					doneP1 = false
+					break
+				}
+			}
+			if doneP1 || ctx.Err() != nil {
+				break
+			}
+			time.Sleep(150 * time.Millisecond)
+		}
+
+		// Phase 2: 20 MB large-group file drop (all K-1 members download concurrently).
+		dispatchPrebuilt(phase2.class, phase2.senderIdx, phase2.rcptEmails, phase2.msgID, phase2.wire)
+		<-bgDone
 	case "large-group":
 		// Realistic active large group (default 100 online members, 100 persistent IDLE clients):
 		// Phase 1: steady mixed text (75%) + media (25%) conversation across distinct speakers.
@@ -1050,6 +1278,10 @@ func RunChatSwarm(ctx context.Context, accounts []chatmail.Account, cfg SwarmCon
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
+	elapsedTotal := time.Since(tRunStart).Seconds()
+	if elapsedTotal < 0.001 {
+		elapsedTotal = 0.001
+	}
 
 	cancelWorkers()
 	workerWg.Wait()
@@ -1140,21 +1372,28 @@ func RunChatSwarm(ctx context.Context, accounts []chatmail.Account, cfg SwarmCon
 		avgWire = int(atomic.LoadInt64(&wireBytes) / wc)
 	}
 
+	upMB := round2(float64(atomic.LoadInt64(&uploadedBytes)) / (1024.0 * 1024.0))
+	downMB := round2(float64(atomic.LoadInt64(&downloadedBytes)) / (1024.0 * 1024.0))
+	tputMBs := round2((upMB + downMB) / elapsedTotal)
+
 	return SwarmResult{
-		Test:           "chat-swarm",
-		Mode:           cfg.Mode,
-		Domain:         accountDomain(accounts[0]),
-		Users:          len(accounts),
-		TargetRateRPS:  cfg.RateRPS,
-		AchievedRPS:    round2(float64(deliv) / elapsedRun),
-		DurationSec:    round2(elapsedRun),
-		SentMessages:   int(atomic.LoadInt64(&sentCount)),
-		ExpectedRecvs:  exp,
-		DeliveredRecvs: deliv,
-		SendErrors:     int(atomic.LoadInt64(&sendErrs)),
-		DeliveryRatio:  ratio,
-		WireAvgBytes:   avgWire,
-		SMTPDialAuthMs: CalcStats(dialLats),
+		Test:            "chat-swarm",
+		Mode:            cfg.Mode,
+		Domain:          accountDomain(accounts[0]),
+		Users:           len(accounts),
+		TargetRateRPS:   cfg.RateRPS,
+		AchievedRPS:     round2(float64(deliv) / elapsedRun),
+		DurationSec:     round2(elapsedTotal),
+		SentMessages:    int(atomic.LoadInt64(&sentCount)),
+		ExpectedRecvs:   exp,
+		DeliveredRecvs:  deliv,
+		SendErrors:      int(atomic.LoadInt64(&sendErrs)),
+		DeliveryRatio:   ratio,
+		WireAvgBytes:    avgWire,
+		TotalUploadMB:   upMB,
+		TotalDownloadMB: downMB,
+		ThroughputMBs:   tputMBs,
+		SMTPDialAuthMs:  CalcStats(dialLats),
 		SMTPRcptMs:     CalcStats(rcptLats),
 		SMTPDataMs:     CalcStats(dataLats),
 		SMTPSubmitMs:   CalcStats(smtpLats),
@@ -1171,7 +1410,7 @@ func cliChatSwarm(args []string) error {
 	fs := flag.NewFlagSet("chat-swarm", flag.ContinueOnError)
 	domain := fs.String("domain", "", "Relay domain (required if -accounts omitted)")
 	accountsPath := fs.String("accounts", "", "Optional account pool JSON")
-	mode := fs.String("mode", "realistic", "Swarm mode: realistic | group-media | group-cascade | large-group | soak")
+	mode := fs.String("mode", "realistic", "Swarm mode: realistic | group-media | group-cascade | large-group | large-file | soak")
 	users := fs.Int("users", 10, "Number of accounts to provision when -accounts is omitted")
 	rate := fs.Float64("rate", 4.0, "Open-loop Poisson message rate (msgs/sec)")
 	durationStr := fs.String("duration", "10s", "Active traffic duration (e.g. 10s, 5m)")
@@ -1211,7 +1450,7 @@ func cliChatSwarm(args []string) error {
 			return fmt.Errorf("-domain or -accounts is required")
 		}
 		need := *users
-		if *mode == "group-media" || *mode == "group-cascade" || *mode == "large-group" {
+		if *mode == "group-media" || *mode == "group-cascade" || *mode == "large-group" || *mode == "large-file" {
 			if *groupSize > need {
 				need = *groupSize
 			}

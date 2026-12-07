@@ -4,7 +4,7 @@
 
 `madbench` provisions isolated Linode targets on a private Cloud VLAN, deploys both mail stacks cleanly, drives real OpenPGP/MIME SMTP/IMAP IDLE traffic via Go `relay-ping`, collects 1 Hz host & service telemetry plus Section 11 hygiene audits, models VPS user capacity and unit economics, packages an offline 5-tab interactive WebXDC report, and automatically tears down every cloud server and DNS record when done.
 
-[Live Benchmark Report](https://omidz4t.github.io/madbench/) · [100-Member Large Group Report](https://omidz4t.github.io/madbench/large-group.html) · [Benchmarking Plan](docs/benchmarking-plan.md) · [CLI Reference](cmd.txt) · [Report an issue](https://github.com/omidz4t/madbench/issues)
+[Live Benchmark Report](https://omidz4t.github.io/madbench/) · [100-Member Large Group](https://omidz4t.github.io/madbench/large-group.html) · [20 MB File Transfers](https://omidz4t.github.io/madbench/large-file.html) · [Benchmarking Plan](docs/benchmarking-plan.md) · [CLI Reference](cmd.txt) · [Report an issue](https://github.com/omidz4t/madbench/issues)
 
 ---
 
@@ -40,8 +40,9 @@ Measured sequentially on identical Linode Dedicated 4 GB instances (`2 Dedicated
 | `ramp-load` (5 → 25 rps open-loop, 30u) | **26.2 rps** (`6.8 ms` p50, `0 err`) | 25.3 rps (`108.0 ms` p50, `0 err`) | **15.9× p50** |
 | `soak` (30s steady stream) | **4.0 / 6.3 ms** (`60/60`) | 54.6 / 70.8 ms (`60/60`) | **13.6× p50** |
 | `large-group-chat` (100u active group + 8-sender burst, `2,376` deliv) | **48.4 / 173.9 ms** (skew `26.9 / 96.4 ms`, `48.4 MB` diskW, `58 MB` RSS, `17.4%` peak CPU) | 6,921 / 15,246 ms (skew `9,763 / 13,839 ms`, `261.7 MB` diskW, `1,725 MB` RSS, `100%` CPU) | **143× p50 / 88× p95 / 363× skew** |
+| `large-file-transfer` (6× 1:1 20 MB + 25u 20 MB group drop + bg text, `971 MB` TLS) | **191.8 MB/s** (`5.06 s`, 1:1 `677 ms`, grp25 `978 ms`, bgTxt `19 ms`, **`46 MB` peak RAM**, `3.1 CPU-s`, `190 MB` diskW) | 12.7 MB/s (`76.7 s`, 1:1 `25.1 s`, grp25 `48.0 s`, bgTxt `3.4 s`, `1,117 MB` RAM, `112 CPU-s`, `944 MB` diskW) | **15.2× MB/s / 49× grp25 / 24× RAM** |
 
-👉 **[Inspect the 100-member `large-group-chat` interactive report](https://omidz4t.github.io/madbench/large-group.html)** (per-stage SMTP `rcpt`/`data`, steady vs 8-sender burst breakdown, and 1 Hz CPU/RAM/disk telemetry).
+👉 **[100-member `large-group-chat` interactive report](https://omidz4t.github.io/madbench/large-group.html)** · **[20 MB `large-file-transfer` interactive report](https://omidz4t.github.io/madbench/large-file.html)** (per-stage SMTP, steady vs burst & 20 MB group drops, and 1 Hz CPU/RAM/disk telemetry).
 
 ---
 
@@ -85,10 +86,11 @@ Edit `.env` (never committed) with your `LINODE_API_TOKEN`, `CLOUDFLARE_API_TOKE
 # Quick single-scenario check
 python3 madbench.py scenario start ping --prefix smoke1
 
-# Run the 100-member active large-group benchmark
+# Run the 100-member active large-group or multi-user 20 MB file transfer benchmark
 python3 madbench.py scenario start large-group-chat --prefix lg1
+python3 madbench.py scenario start large-file-transfer --prefix lf1
 
-# Full 4-stage 16-scenario head-to-head suite
+# Full 4-stage 17-scenario head-to-head suite
 python3 madbench.py scenario start suite --prefix run1
 
 # Test a custom locally compiled Madmail binary against default Chatmail Relay
@@ -116,7 +118,7 @@ madbench/
 │   ├── providers/              # Pure-Python Linode v4 & Cloudflare v4 clients
 │   ├── deployer/               # Madmail, Chatmail (cmdeploy), Cloud VLAN, hygiene audit
 │   ├── handlers/               # CLI commands (infra, deploy, scenario, telemetry, report)
-│   ├── scenarios/              # 18 registered scenarios across Stages 0–3
+│   ├── scenarios/              # 19 registered scenarios across Stages 0–3
 │   └── utils/                  # Capacity/cost model, 5-tab WebXDC generator, Sigma, SSH
 ├── tools/relay-ping/           # Go OpenPGP/MIME SMTP/IMAP IDLE benchmark engine
 ├── docs/benchmarking-plan.md   # Methodology, SLO gates, and capacity equations

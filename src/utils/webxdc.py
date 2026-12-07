@@ -163,6 +163,8 @@ def _extract_throughput_items(scenario: str, metrics: dict[str, Any]) -> list[tu
         out.append(("07 Ramp-Load Peak", float(metrics["peak_achieved_rps"]), "rps"))
     if scenario == "large-group-chat" and float(metrics.get("achieved_rps", 0.0)) > 0:
         out.append(("G5 Large Group (100u)", float(metrics["achieved_rps"]), "deliv/s"))
+    if scenario == "large-file-transfer" and float(metrics.get("throughput_mb_s", 0.0)) > 0:
+        out.append(("G6 20MB Transfers", float(metrics["throughput_mb_s"]), "MB/s"))
     return out
 
 
@@ -254,6 +256,26 @@ def _primary_score(scenario: str, res: dict[str, Any]) -> dict[str, Any]:
             "text": f"{lat['p50']:.1f}/{lat['p95']:.1f}ms (skew {skew:.1f}ms, {rps:.0f} deliv/s, {deliv}/{exp})",
             "val": lat["p50"],
             "dir": "lower",
+            "ok": True,
+        }
+    if scenario == "large-file-transfer":
+        tput = float(m.get("throughput_mb_s", 0.0))
+        up_mb = float(m.get("total_upload_mb", 0.0))
+        dn_mb = float(m.get("total_download_mb", 0.0))
+        by_cls = m.get("by_class") or {}
+        f1 = (by_cls.get("file_1to1") or {}).get("total_e2e_ms") or {}
+        fg = (by_cls.get("file_group") or {}).get("total_e2e_ms") or {}
+        bg = (by_cls.get("bg_text") or {}).get("total_e2e_ms") or {}
+        f1_p50 = float(f1.get("p50_ms", lat["p50"]))
+        fg_p95 = float(fg.get("p95_ms", lat["p95"]))
+        bg_p95 = float(bg.get("p95_ms", 0.0))
+        return {
+            "text": (
+                f"{tput:.1f} MB/s (1:1 {f1_p50:.0f}ms, grp25 p95 {fg_p95:.0f}ms, "
+                f"bgTxt {bg_p95:.0f}ms, {up_mb:.0f}↑/{dn_mb:.0f}↓ MB)"
+            ),
+            "val": tput if tput > 0 else lat["p50"],
+            "dir": "higher" if tput > 0 else "lower",
             "ok": True,
         }
     if scenario == "ramp-load":

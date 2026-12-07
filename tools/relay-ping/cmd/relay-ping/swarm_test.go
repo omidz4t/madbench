@@ -191,3 +191,39 @@ func TestClassicStressBurstAndFanInMock(t *testing.T) {
 		t.Fatalf("unexpected max-throughput result: %+v", mt)
 	}
 }
+
+func TestRunChatSwarmLargeFileMock(t *testing.T) {
+	srv := startMockRelay(t)
+	accounts := make([]chatmail.Account, 8)
+	for i := range accounts {
+		accounts[i] = chatmail.Account{
+			Username:     "lf" + string(rune('a'+i)) + "@test.local",
+			Password:     "pass",
+			SMTPAddress:  srv.smtpLn.Addr().String(),
+			IMAPAddress:  srv.imapLn.Addr().String(),
+			SMTPSecurity: mailtransport.SecurityPlain,
+			IMAPSecurity: mailtransport.SecurityPlain,
+		}
+	}
+	res, err := RunChatSwarm(context.Background(), accounts, SwarmConfig{
+		Mode:       "large-file",
+		GroupSize:  5,
+		Senders:    2,
+		BodyBytes:  512,
+		MediaBytes: 32 * 1024,
+		Drain:      6 * time.Second,
+	})
+	if err != nil {
+		t.Fatalf("RunChatSwarm large-file: %v", err)
+	}
+	// 2x 1:1 files (2 deliv) + 1x 5-member group file (4 deliv) + 12 bg_text (12 deliv) = 18 deliveries
+	if res.SendErrors != 0 || res.DeliveredRecvs != 18 || res.ExpectedRecvs != 18 {
+		t.Fatalf("unexpected large-file result: %+v", res)
+	}
+	if res.ByClass["file_1to1"].Delivered != 2 || res.ByClass["file_group"].Delivered != 4 {
+		t.Fatalf("unexpected class breakdown: %+v", res.ByClass)
+	}
+	if res.TotalUploadMB <= 0 || res.TotalDownloadMB <= 0 {
+		t.Fatalf("expected upload/download MB > 0: up=%.2f down=%.2f", res.TotalUploadMB, res.TotalDownloadMB)
+	}
+}

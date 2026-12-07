@@ -93,7 +93,7 @@ For group fan-out ($K$ recipients), `chat-swarm` also measures:
 
 ---
 
-## 5. Group Chat Deep-Dive Scenarios (`[G1]`–`[G5]`)
+## 5. Group Chat Deep-Dive Scenarios (`[G1]`–`[G6]`)
 
 A single inbound group message triggers $K\times$ amplification across storage, IMAP IDLE wakeups, simultaneous TLS `BODY[]` reads, and $K$ deletions.
 
@@ -104,10 +104,11 @@ A single inbound group message triggers $K\times$ amplification across storage, 
 | **`[G3]`** | `group-federated` | Mixed local + remote group members (with optional simulated remote MX 4xx failures) | Local member E2E isolation vs remote delivery lag |
 | **`[G4]`** | `group-rcpt-limit` | Progressive `RCPT TO` group sizes (`15`, `50`, `100`, `200`) + optional over-quota recipient probe | Max accepted `RCPT TO` per tx, rate-limit behavior, partial-failure safety |
 | **`[G5]`** | `large-group-chat` | Realistic 100-member active group: 100 persistent TLS IDLE clients, pre-encrypted 99-recipient OpenPGP/MIME messages, 16 steady messages (12 text + 4 media @ `1.5 msg/s`) + 8 simultaneous burst speakers = **2,376 deliveries** (24 distinct speakers, `0` rate limits) | Per-stage SMTP (`dial_auth`, `rcpt`, `data`, `submit`), `group_first`/`last`/`skew`, class breakdown (`steady_text`, `steady_media`, `burst_text`, `burst_media`), CPU/RAM/disk writes |
+| **`[G6]`** | `large-file-transfer` | Multi-user 20 MB high-entropy OpenPGP/MIME (`~27.3 MB` wire) transfers: **6 simultaneous 1:1 20 MB pairs** (`~164 MB` up/down) + **1× 20 MB 25-member group drop** (`24` concurrent downloads = `~655 MB` fan-out) + continuous **1:1 `bg_text` canary** | Aggregate MB/s throughput, 1:1 & group `p50`/`p95`, 25-member group skew, `bg_text` latency isolation, peak RAM (`VmHWM`), CPU-s, and disk write amplification |
 
 ---
 
-## 6. Strictly Sequential 4-Stage Execution Protocol (16 Unified Scenarios)
+## 6. Strictly Sequential 4-Stage Execution Protocol (17 Unified Scenarios)
 
 Run **Stages 0–3** completely on **Target A (Madmail)**, cool down, verify idle, then run the exact same **Stages 0–3** on **Target B (Chatmail Relay)**. Every multi-client stress, scaling, ramp, and 1k fan-in scenario caps per-sender volume at `≤ 8` messages/account so `cmdeploy` is measured at its **true server ceiling** rather than its default per-account anti-spam burst limiter:
 
@@ -128,6 +129,7 @@ Run **Stages 0–3** completely on **Target A (Madmail)**, cool down, verify idl
 | | `group-federated` (`[G3]`) | Mixed local + federated group fan-out delivery check (with lazy-auth pre-initialization). |
 | | `group-rcpt-limit` (`[G4]`) | Progressive SMTP `RCPT TO` group sizes (`15`, `50`, `100`) & max accepted recipients per transaction. |
 | | `large-group-chat` (`[G5]`) | Realistic 100-member active group conversation + 8-sender burst (`2,376` real 99-recipient OpenPGP/MIME deliveries, per-stage SMTP + fan-out skew + full resource telemetry). |
+| | `large-file-transfer` (`[G6]`) | Multi-user 20 MB encrypted file transfers (6× simultaneous 1:1 + 25-member group drop + concurrent background 1:1 text latency isolation, measuring MB/s, peak RAM, and disk write amplification). |
 | | `soak` (`08`) | Steady-state sustained load verifying latency stability and zero memory/FD/blob drift. |
 
 ### Capacity & Unit-Economics Model (Answering Q1, Q2, Q3)

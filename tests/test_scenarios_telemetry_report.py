@@ -239,8 +239,8 @@ def _settings(tmp: Path) -> Settings:
 
 
 class TestAllScenariosTelemetryReport(unittest.TestCase):
-    def test_all_18_scenarios_execute_cleanly(self) -> None:
-        self.assertEqual(len(SCENARIOS), 18)
+    def test_all_19_scenarios_execute_cleanly(self) -> None:
+        self.assertEqual(len(SCENARIOS), 19)
         ssh = _MockRelayPingSSH()
         with tempfile.TemporaryDirectory() as tmp:
             for name in sorted(SCENARIOS):

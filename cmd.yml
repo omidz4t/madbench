@@ -1,8 +1,8 @@
 version: 1
 blueprint: madbench-cli
 progress:
-  total: 50
-  done: 50
+  total: 51
+  done: 51
   in_progress: 0
   pending: 0
 global_options:
@@ -377,7 +377,7 @@ groups:
           - "--remote-sender"
           - "--output <file>"
   - name: "Group Chat Scenarios"
-    progress: "6/6"
+    progress: "7/7"
     commands:
       - command: "madbench bench group-chat [--target <all|madmail|chatmail>] [--group-size <n>] [--groups <n>] [--messages <n>] [--payload-bytes <n>] [--remote-sender] [--output <file>]"
         status: done
@@ -433,6 +433,17 @@ groups:
           - "--rate <rps>"
           - "--payload-bytes <n>"
           - "--media-bytes <n>"
+          - "--remote-sender"
+          - "--output <file>"
+      - command: "madbench bench large-file-transfer [--target <all|madmail|chatmail>] [--users <n>] [--group-size <n>] [--senders <n>] [--media-bytes <n>] [--payload-bytes <n>] [--remote-sender] [--output <file>]"
+        status: done
+        options:
+          - "--target <all|madmail|chatmail>"
+          - "--users <n>"
+          - "--group-size <n>"
+          - "--senders <n>"
+          - "--media-bytes <n>"
+          - "--payload-bytes <n>"
           - "--remote-sender"
           - "--output <file>"
   - name: "Telemetry & Reporting"

@@ -32,6 +32,7 @@ from src.scenarios.group_scenarios import (
     GroupMediaStormScenario,
     GroupRcptLimitScenario,
     GroupReplyCascadeScenario,
+    LargeFileTransferScenario,
     LargeGroupChatScenario,
 )
 from src.scenarios.ping import PingScenario
@@ -55,6 +56,7 @@ SCENARIOS: dict[str, type[Scenario]] = {
     GroupFederatedScenario.name: GroupFederatedScenario,
     GroupRcptLimitScenario.name: GroupRcptLimitScenario,
     LargeGroupChatScenario.name: LargeGroupChatScenario,
+    LargeFileTransferScenario.name: LargeFileTransferScenario,
 }
 
 
@@ -77,6 +79,7 @@ __all__ = [
     "GroupMediaStormScenario",
     "GroupRcptLimitScenario",
     "GroupReplyCascadeScenario",
+    "LargeFileTransferScenario",
     "LargeGroupChatScenario",
     "IdleScaleScenario",
     "PingScenario",

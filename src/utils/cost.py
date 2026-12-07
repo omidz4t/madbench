@@ -39,6 +39,7 @@ DEFAULT_SCENARIO_MINUTES: dict[str, float] = {
     "group-federated": 0.8,
     "group-rcpt-limit": 1.0,
     "large-group-chat": 2.0,
+    "large-file-transfer": 2.5,
 }
 
 
