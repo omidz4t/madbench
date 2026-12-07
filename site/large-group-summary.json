@@ -1,0 +1,769 @@
+{
+  "scenario": "large-group-chat",
+  "profile": "lan",
+  "sequential": true,
+  "results": [
+    {
+      "scenario": "large-group-chat",
+      "target_role": "madmail",
+      "target_domain": "madmail.bench.example",
+      "ok": true,
+      "duration_sec": 28.749,
+      "metrics": {
+        "test": "chat-swarm",
+        "mode": "large-group",
+        "domain": "madmail.bench.example",
+        "users": 100,
+        "target_rate_rps": 1.5,
+        "achieved_rps": 204.6,
+        "duration_sec": 11.61,
+        "sent_messages": 24,
+        "expected_deliveries": 2376,
+        "delivered_deliveries": 2376,
+        "send_errors": 0,
+        "delivery_ratio": 1,
+        "wire_avg_bytes": 106199,
+        "smtp_dial_auth_ms": {
+          "count": 24,
+          "min_ms": 2.47,
+          "avg_ms": 3.47,
+          "p50_ms": 2.89,
+          "p95_ms": 4.9,
+          "p99_ms": 4.97,
+          "p999_ms": 4.97,
+          "max_ms": 4.97
+        },
+        "smtp_rcpt_ms": {
+          "count": 24,
+          "min_ms": 17.49,
+          "avg_ms": 24.15,
+          "p50_ms": 21.49,
+          "p95_ms": 32.39,
+          "p99_ms": 37.19,
+          "p999_ms": 37.19,
+          "max_ms": 37.19
+        },
+        "smtp_data_ms": {
+          "count": 24,
+          "min_ms": 6.72,
+          "avg_ms": 14.24,
+          "p50_ms": 10.11,
+          "p95_ms": 29.07,
+          "p99_ms": 30.9,
+          "p999_ms": 30.9,
+          "max_ms": 30.9
+        },
+        "smtp_submit_ms": {
+          "count": 24,
+          "min_ms": 25.55,
+          "avg_ms": 38.66,
+          "p50_ms": 31.01,
+          "p95_ms": 59.11,
+          "p99_ms": 63.59,
+          "p999_ms": 63.59,
+          "max_ms": 63.59
+        },
+        "total_e2e_ms": {
+          "count": 2376,
+          "min_ms": 28.29,
+          "avg_ms": 81.13,
+          "p50_ms": 48.42,
+          "p95_ms": 173.94,
+          "p99_ms": 179.78,
+          "p999_ms": 181.41,
+          "max_ms": 181.83
+        },
+        "group_first_ms": {
+          "count": 24,
+          "min_ms": 28.29,
+          "avg_ms": 50.05,
+          "p50_ms": 35.33,
+          "p95_ms": 85.19,
+          "p99_ms": 85.41,
+          "p999_ms": 85.41,
+          "max_ms": 85.41
+        },
+        "group_last_ms": {
+          "count": 24,
+          "min_ms": 44.05,
+          "avg_ms": 96.21,
+          "p50_ms": 62.84,
+          "p95_ms": 181.61,
+          "p99_ms": 181.83,
+          "p999_ms": 181.83,
+          "max_ms": 181.83
+        },
+        "group_skew_ms": {
+          "count": 24,
+          "min_ms": 13.54,
+          "avg_ms": 46.16,
+          "p50_ms": 26.91,
+          "p95_ms": 96.42,
+          "p99_ms": 96.42,
+          "p999_ms": 96.42,
+          "max_ms": 96.42
+        },
+        "by_class": {
+          "burst_media": {
+            "sent": 2,
+            "delivered": 198,
+            "total_e2e_ms": {
+              "count": 198,
+              "min_ms": 84.76,
+              "avg_ms": 151.4,
+              "p50_ms": 158.16,
+              "p95_ms": 178.62,
+              "p99_ms": 179.94,
+              "p999_ms": 181.32,
+              "max_ms": 181.32
+            },
+            "group_skew_ms": {
+              "count": 2,
+              "min_ms": 96.4,
+              "avg_ms": 96.41,
+              "p50_ms": 96.41,
+              "p95_ms": 96.41,
+              "p99_ms": 96.41,
+              "p999_ms": 96.41,
+              "max_ms": 96.41
+            }
+          },
+          "burst_text": {
+            "sent": 6,
+            "delivered": 594,
+            "total_e2e_ms": {
+              "count": 594,
+              "min_ms": 84.25,
+              "avg_ms": 151.26,
+              "p50_ms": 158.51,
+              "p95_ms": 178.08,
+              "p99_ms": 180.78,
+              "p999_ms": 181.61,
+              "max_ms": 181.83
+            },
+            "group_skew_ms": {
+              "count": 6,
+              "min_ms": 96.37,
+              "avg_ms": 96.41,
+              "p50_ms": 96.42,
+              "p95_ms": 96.42,
+              "p99_ms": 96.42,
+              "p999_ms": 96.42,
+              "max_ms": 96.42
+            }
+          },
+          "steady_media": {
+            "sent": 4,
+            "delivered": 396,
+            "total_e2e_ms": {
+              "count": 396,
+              "min_ms": 34.15,
+              "avg_ms": 59.7,
+              "p50_ms": 58.66,
+              "p95_ms": 86.78,
+              "p99_ms": 89.55,
+              "p999_ms": 90.64,
+              "max_ms": 90.64
+            },
+            "group_skew_ms": {
+              "count": 4,
+              "min_ms": 26.91,
+              "avg_ms": 35.44,
+              "p50_ms": 35,
+              "p95_ms": 51.07,
+              "p99_ms": 51.07,
+              "p999_ms": 51.07,
+              "max_ms": 51.07
+            }
+          },
+          "steady_text": {
+            "sent": 12,
+            "delivered": 1188,
+            "total_e2e_ms": {
+              "count": 1188,
+              "min_ms": 28.29,
+              "avg_ms": 41.51,
+              "p50_ms": 41.25,
+              "p95_ms": 53.4,
+              "p99_ms": 61.04,
+              "p999_ms": 62.82,
+              "max_ms": 62.84
+            },
+            "group_skew_ms": {
+              "count": 12,
+              "min_ms": 13.54,
+              "avg_ms": 16.23,
+              "p50_ms": 15.98,
+              "p95_ms": 18.78,
+              "p99_ms": 20.95,
+              "p999_ms": 20.95,
+              "max_ms": 20.95
+            }
+          }
+        }
+      },
+      "error": ""
+    },
+    {
+      "scenario": "large-group-chat",
+      "target_role": "chatmail",
+      "target_domain": "chatmail.bench.example",
+      "ok": true,
+      "duration_sec": 56.371,
+      "metrics": {
+        "test": "chat-swarm",
+        "mode": "large-group",
+        "domain": "chatmail.bench.example",
+        "users": 100,
+        "target_rate_rps": 1.5,
+        "achieved_rps": 178.84,
+        "duration_sec": 13.29,
+        "sent_messages": 24,
+        "expected_deliveries": 2376,
+        "delivered_deliveries": 2376,
+        "send_errors": 0,
+        "delivery_ratio": 1,
+        "wire_avg_bytes": 106400,
+        "smtp_dial_auth_ms": {
+          "count": 24,
+          "min_ms": 48.36,
+          "avg_ms": 190.9,
+          "p50_ms": 58.39,
+          "p95_ms": 669.32,
+          "p99_ms": 869.58,
+          "p999_ms": 869.58,
+          "max_ms": 869.58
+        },
+        "smtp_rcpt_ms": {
+          "count": 24,
+          "min_ms": 78.93,
+          "avg_ms": 269.37,
+          "p50_ms": 248.47,
+          "p95_ms": 548.85,
+          "p99_ms": 587.37,
+          "p999_ms": 587.37,
+          "max_ms": 587.37
+        },
+        "smtp_data_ms": {
+          "count": 24,
+          "min_ms": 99.4,
+          "avg_ms": 275.21,
+          "p50_ms": 211.31,
+          "p95_ms": 667.65,
+          "p99_ms": 702.19,
+          "p999_ms": 702.19,
+          "max_ms": 702.19
+        },
+        "smtp_submit_ms": {
+          "count": 24,
+          "min_ms": 186.48,
+          "avg_ms": 546.76,
+          "p50_ms": 452.49,
+          "p95_ms": 1091.01,
+          "p99_ms": 1172.61,
+          "p999_ms": 1172.61,
+          "max_ms": 1172.61
+        },
+        "total_e2e_ms": {
+          "count": 2376,
+          "min_ms": 317.71,
+          "avg_ms": 7190.15,
+          "p50_ms": 6921.4,
+          "p95_ms": 15246.11,
+          "p99_ms": 16526.41,
+          "p999_ms": 16952.5,
+          "max_ms": 17055.89
+        },
+        "group_first_ms": {
+          "count": 24,
+          "min_ms": 317.71,
+          "avg_ms": 2733.63,
+          "p50_ms": 1163.88,
+          "p95_ms": 9513.94,
+          "p99_ms": 10108.66,
+          "p999_ms": 10108.66,
+          "max_ms": 10108.66
+        },
+        "group_last_ms": {
+          "count": 24,
+          "min_ms": 1584.06,
+          "avg_ms": 11648.2,
+          "p50_ms": 13024.01,
+          "p95_ms": 16904.31,
+          "p99_ms": 17055.89,
+          "p999_ms": 17055.89,
+          "max_ms": 17055.89
+        },
+        "group_skew_ms": {
+          "count": 24,
+          "min_ms": 1266.36,
+          "avg_ms": 8914.57,
+          "p50_ms": 9762.99,
+          "p95_ms": 13838.88,
+          "p99_ms": 14321.42,
+          "p999_ms": 14321.42,
+          "max_ms": 14321.42
+        },
+        "by_class": {
+          "burst_media": {
+            "sent": 2,
+            "delivered": 198,
+            "total_e2e_ms": {
+              "count": 198,
+              "min_ms": 8266.96,
+              "avg_ms": 13977.97,
+              "p50_ms": 14554.89,
+              "p95_ms": 16829.71,
+              "p99_ms": 16952.5,
+              "p999_ms": 17055.89,
+              "max_ms": 17055.89
+            },
+            "group_skew_ms": {
+              "count": 2,
+              "min_ms": 7390.37,
+              "avg_ms": 8089.65,
+              "p50_ms": 8788.93,
+              "p95_ms": 8788.93,
+              "p99_ms": 8788.93,
+              "p999_ms": 8788.93,
+              "max_ms": 8788.93
+            }
+          },
+          "burst_text": {
+            "sent": 6,
+            "delivered": 594,
+            "total_e2e_ms": {
+              "count": 594,
+              "min_ms": 1750.14,
+              "avg_ms": 11027.2,
+              "p50_ms": 11432.65,
+              "p95_ms": 15364.34,
+              "p99_ms": 16082.17,
+              "p999_ms": 16296.94,
+              "max_ms": 16357.43
+            },
+            "group_skew_ms": {
+              "count": 6,
+              "min_ms": 6248.77,
+              "avg_ms": 9352.68,
+              "p50_ms": 8761.27,
+              "p95_ms": 12474.77,
+              "p99_ms": 12474.77,
+              "p999_ms": 12474.77,
+              "max_ms": 12474.77
+            }
+          },
+          "steady_media": {
+            "sent": 4,
+            "delivered": 396,
+            "total_e2e_ms": {
+              "count": 396,
+              "min_ms": 577.97,
+              "avg_ms": 6890.76,
+              "p50_ms": 6394.06,
+              "p95_ms": 13973.47,
+              "p99_ms": 14996.67,
+              "p999_ms": 15527.15,
+              "max_ms": 15527.15
+            },
+            "group_skew_ms": {
+              "count": 4,
+              "min_ms": 9762.99,
+              "avg_ms": 12799.67,
+              "p50_ms": 13838.88,
+              "p95_ms": 14321.42,
+              "p99_ms": 14321.42,
+              "p999_ms": 14321.42,
+              "max_ms": 14321.42
+            }
+          },
+          "steady_text": {
+            "sent": 12,
+            "delivered": 1188,
+            "total_e2e_ms": {
+              "count": 1188,
+              "min_ms": 317.71,
+              "avg_ms": 4240.12,
+              "p50_ms": 2892.53,
+              "p95_ms": 11436.88,
+              "p99_ms": 12590.38,
+              "p999_ms": 12960.46,
+              "max_ms": 13024.01
+            },
+            "group_skew_ms": {
+              "count": 12,
+              "min_ms": 1266.36,
+              "avg_ms": 7537.97,
+              "p50_ms": 10975.1,
+              "p95_ms": 12036.61,
+              "p99_ms": 12154.91,
+              "p999_ms": 12154.91,
+              "max_ms": 12154.91
+            }
+          }
+        }
+      },
+      "error": ""
+    }
+  ],
+  "telemetry": {
+    "madmail": {
+      "samples": 103,
+      "cores": 2,
+      "cpu_avg_pct": 1.51,
+      "cpu_max_pct": 17.41,
+      "cpu_iowait_max_pct": 0.5,
+      "cpu_steal_max_pct": 0.0,
+      "total_cpu_sec": 3.12,
+      "mem_used_avg_mb": 375.6,
+      "mem_used_max_mb": 380.8,
+      "swap_used_max_mb": 0.0,
+      "stack_rss_avg_mb": 53.73,
+      "stack_rss_max_mb": 58.35,
+      "stack_procs_max": 1,
+      "stack_fds_max": 154,
+      "disk_write_total_mb": 48.42,
+      "disk_write_peak_mb_s": 12.4,
+      "load1_avg": 0.37,
+      "load1_max": 0.73
+    },
+    "chatmail": {
+      "samples": 103,
+      "cores": 2,
+      "cpu_avg_pct": 31.46,
+      "cpu_max_pct": 100.0,
+      "cpu_iowait_max_pct": 2.34,
+      "cpu_steal_max_pct": 0.47,
+      "total_cpu_sec": 69.52,
+      "mem_used_avg_mb": 655.1,
+      "mem_used_max_mb": 939.7,
+      "swap_used_max_mb": 0.0,
+      "stack_rss_avg_mb": 640.22,
+      "stack_rss_max_mb": 1724.92,
+      "stack_procs_max": 197,
+      "stack_fds_max": 4341,
+      "disk_write_total_mb": 261.74,
+      "disk_write_peak_mb_s": 11.11,
+      "load1_avg": 0.82,
+      "load1_max": 4.11
+    }
+  },
+  "hygiene": {
+    "madmail": {
+      "pids": [
+        3810
+      ],
+      "process_count": 1,
+      "disk_bytes": 5253877,
+      "sqlite_bytes": 4730864,
+      "sqlite_mb": 4.512,
+      "orphan_mail_files": 0,
+      "orphan_blob_files": 0,
+      "blob_mb": 0.0,
+      "open_fds": 53,
+      "rss_mb": 58.2,
+      "swap_mb": 0.0,
+      "proc_cpu_sec": 2.65,
+      "disk_write_sectors": 2702168,
+      "critical_error_count": 0,
+      "critical_errors": [],
+      "disk_delta_mb": 0.277,
+      "rss_delta_mb": 24.95,
+      "fd_delta": 20,
+      "disk_written_mb": 49.34,
+      "hygiene_ok": true
+    },
+    "chatmail": {
+      "pids": [
+        13294,
+        13332,
+        13370,
+        13497,
+        13561,
+        13783,
+        13819,
+        14004,
+        14046,
+        14047,
+        14048,
+        14049,
+        14050,
+        14051,
+        14052,
+        14053,
+        14054,
+        14055,
+        14056,
+        14057,
+        14058,
+        14062,
+        14063,
+        14407,
+        14408,
+        14409,
+        14511,
+        14512,
+        14513,
+        14947,
+        17665,
+        17666,
+        17667,
+        17669,
+        17672,
+        17677,
+        17682,
+        17687,
+        17696,
+        17699,
+        17703,
+        17706,
+        17709,
+        17713,
+        17717,
+        17721,
+        17726,
+        17898,
+        17899,
+        17900,
+        17902,
+        17904,
+        17905,
+        17906,
+        17907,
+        17908,
+        17966,
+        17970,
+        17972,
+        17979,
+        18039,
+        18113,
+        18123,
+        18125
+      ],
+      "process_count": 108,
+      "disk_bytes": 10485708,
+      "sqlite_bytes": 0,
+      "sqlite_mb": 0.0,
+      "orphan_mail_files": 0,
+      "orphan_blob_files": 0,
+      "blob_mb": 0.0,
+      "open_fds": 2005,
+      "rss_mb": 1094.68,
+      "swap_mb": 0.0,
+      "proc_cpu_sec": 56.09,
+      "disk_write_sectors": 5021056,
+      "critical_error_count": 0,
+      "critical_errors": [],
+      "disk_delta_mb": 4.521,
+      "rss_delta_mb": 787.73,
+      "fd_delta": 1264,
+      "disk_written_mb": 262.3,
+      "hygiene_ok": true
+    }
+  },
+  "capacity_model": {
+    "plan_id": "g6-dedicated-2",
+    "vps_catalog": {
+      "g6-nanode-1": {
+        "label": "Nanode 1GB",
+        "vcpus": 1,
+        "ram_mb": 1024,
+        "monthly_usd": 5.0,
+        "hourly_usd": 0.0075
+      },
+      "g6-standard-1": {
+        "label": "Shared 2GB",
+        "vcpus": 1,
+        "ram_mb": 2048,
+        "monthly_usd": 12.0,
+        "hourly_usd": 0.018
+      },
+      "g6-standard-2": {
+        "label": "Shared 4GB",
+        "vcpus": 2,
+        "ram_mb": 4096,
+        "monthly_usd": 24.0,
+        "hourly_usd": 0.036
+      },
+      "g6-standard-4": {
+        "label": "Shared 8GB",
+        "vcpus": 4,
+        "ram_mb": 8192,
+        "monthly_usd": 48.0,
+        "hourly_usd": 0.072
+      },
+      "g6-dedicated-2": {
+        "label": "Dedicated 4GB",
+        "vcpus": 2,
+        "ram_mb": 4096,
+        "monthly_usd": 36.0,
+        "hourly_usd": 0.054
+      },
+      "g6-dedicated-4": {
+        "label": "Dedicated 8GB",
+        "vcpus": 4,
+        "ram_mb": 8192,
+        "monthly_usd": 72.0,
+        "hourly_usd": 0.108
+      },
+      "g6-dedicated-8": {
+        "label": "Dedicated 16GB",
+        "vcpus": 8,
+        "ram_mb": 16384,
+        "monthly_usd": 144.0,
+        "hourly_usd": 0.216
+      }
+    },
+    "targets": {
+      "chatmail": {
+        "role": "chatmail",
+        "vps": {
+          "plan_id": "g6-dedicated-2",
+          "label": "Dedicated 4GB",
+          "vcpus": 2,
+          "ram_mb": 4096,
+          "usable_ram_mb": 3456,
+          "monthly_usd": 36.0,
+          "hourly_usd": 0.054
+        },
+        "workload_assumptions": {
+          "msgs_per_user_hour": 12.0,
+          "group_fanout_multiplier": 1.6,
+          "deliveries_per_user_hour": 19.2,
+          "deliveries_per_sec_per_user": 0.005333
+        },
+        "q1_max_throughput": {
+          "peak_fair_e2e_mps": 0.0,
+          "slo_max_e2e_mps": 0.0,
+          "fan_in_1k_send_mps": 0.0,
+          "fan_in_1k_fetch_mps": 0.0,
+          "fan_in_1k_leaked": 0,
+          "realistic_p50_ms": 0.0
+        },
+        "measured_slopes": {
+          "base_rss_mb": 253.03,
+          "peak_rss_mb": 1724.92,
+          "peak_sys_mem_mb": 939.7,
+          "mb_per_idle_user": 0.798,
+          "cpu_ms_per_delivery": 29.259,
+          "fds_per_user": 8.68,
+          "total_cpu_sec": 69.52,
+          "total_deliveries_measured": 2376,
+          "process_count": 108
+        },
+        "q2_natural_user_capacity": {
+          "max_concurrent_users": 4013,
+          "binding_bottleneck": "RAM",
+          "ceilings": {
+            "RAM": 4013,
+            "Throughput SLO": 0,
+            "CPU (70% target)": 7524,
+            "File Descriptors": 7314
+          }
+        },
+        "q3_costs": {
+          "vps_monthly_usd": 36.0,
+          "cost_per_1k_users_month_usd": 8.97,
+          "cost_per_1m_messages_usd": 0.6489,
+          "scaling_tiers": [
+            {
+              "users": 1000,
+              "vps_count": 1,
+              "monthly_usd": 36.0,
+              "annual_usd": 432.0
+            },
+            {
+              "users": 10000,
+              "vps_count": 3,
+              "monthly_usd": 108.0,
+              "annual_usd": 1296.0
+            },
+            {
+              "users": 50000,
+              "vps_count": 13,
+              "monthly_usd": 468.0,
+              "annual_usd": 5616.0
+            }
+          ]
+        }
+      },
+      "madmail": {
+        "role": "madmail",
+        "vps": {
+          "plan_id": "g6-dedicated-2",
+          "label": "Dedicated 4GB",
+          "vcpus": 2,
+          "ram_mb": 4096,
+          "usable_ram_mb": 3456,
+          "monthly_usd": 36.0,
+          "hourly_usd": 0.054
+        },
+        "workload_assumptions": {
+          "msgs_per_user_hour": 12.0,
+          "group_fanout_multiplier": 1.6,
+          "deliveries_per_user_hour": 19.2,
+          "deliveries_per_sec_per_user": 0.005333
+        },
+        "q1_max_throughput": {
+          "peak_fair_e2e_mps": 0.0,
+          "slo_max_e2e_mps": 0.0,
+          "fan_in_1k_send_mps": 0.0,
+          "fan_in_1k_fetch_mps": 0.0,
+          "fan_in_1k_leaked": 0,
+          "realistic_p50_ms": 0.0
+        },
+        "measured_slopes": {
+          "base_rss_mb": 33.25,
+          "peak_rss_mb": 58.35,
+          "peak_sys_mem_mb": 380.8,
+          "mb_per_idle_user": 0.083,
+          "cpu_ms_per_delivery": 1.313,
+          "fds_per_user": 1.2,
+          "total_cpu_sec": 3.12,
+          "total_deliveries_measured": 2376,
+          "process_count": 1
+        },
+        "q2_natural_user_capacity": {
+          "max_concurrent_users": 37835,
+          "binding_bottleneck": "CPU (70% target)",
+          "ceilings": {
+            "RAM": 41237,
+            "Throughput SLO": 0,
+            "CPU (70% target)": 37835,
+            "File Descriptors": 52906
+          }
+        },
+        "q3_costs": {
+          "vps_monthly_usd": 36.0,
+          "cost_per_1k_users_month_usd": 0.95,
+          "cost_per_1m_messages_usd": 0.0688,
+          "scaling_tiers": [
+            {
+              "users": 1000,
+              "vps_count": 1,
+              "monthly_usd": 36.0,
+              "annual_usd": 432.0
+            },
+            {
+              "users": 10000,
+              "vps_count": 1,
+              "monthly_usd": 36.0,
+              "annual_usd": 432.0
+            },
+            {
+              "users": 50000,
+              "vps_count": 2,
+              "monthly_usd": 72.0,
+              "annual_usd": 864.0
+            }
+          ]
+        }
+      }
+    },
+    "comparison": {
+      "throughput_ratio_mm_vs_cm": 0.0,
+      "user_capacity_ratio_mm_vs_cm": 9.43,
+      "annual_savings_10k_users_usd": 864.0
+    }
+  }
+}

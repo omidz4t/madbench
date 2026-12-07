@@ -93,7 +93,7 @@ For group fan-out ($K$ recipients), `chat-swarm` also measures:
 
 ---
 
-## 5. Group Chat Deep-Dive Scenarios (`[G1]`–`[G4]`)
+## 5. Group Chat Deep-Dive Scenarios (`[G1]`–`[G5]`)
 
 A single inbound group message triggers $K\times$ amplification across storage, IMAP IDLE wakeups, simultaneous TLS `BODY[]` reads, and $K$ deletions.
 
@@ -103,10 +103,11 @@ A single inbound group message triggers $K\times$ amplification across storage, 
 | **`[G2]`** | `group-reply-cascade` | Multiple members send simultaneous replies/reactions into the same $K$-member group within a short window | Cascade drain time, fan-out skew, missed IDLE pushes, peak CPU & Load1 |
 | **`[G3]`** | `group-federated` | Mixed local + remote group members (with optional simulated remote MX 4xx failures) | Local member E2E isolation vs remote delivery lag |
 | **`[G4]`** | `group-rcpt-limit` | Progressive `RCPT TO` group sizes (`15`, `50`, `100`, `200`) + optional over-quota recipient probe | Max accepted `RCPT TO` per tx, rate-limit behavior, partial-failure safety |
+| **`[G5]`** | `large-group-chat` | Realistic 100-member active group: 100 persistent TLS IDLE clients, pre-encrypted 99-recipient OpenPGP/MIME messages, 16 steady messages (12 text + 4 media @ `1.5 msg/s`) + 8 simultaneous burst speakers = **2,376 deliveries** (24 distinct speakers, `0` rate limits) | Per-stage SMTP (`dial_auth`, `rcpt`, `data`, `submit`), `group_first`/`last`/`skew`, class breakdown (`steady_text`, `steady_media`, `burst_text`, `burst_media`), CPU/RAM/disk writes |
 
 ---
 
-## 6. Strictly Sequential 4-Stage Execution Protocol (15 Unified Scenarios)
+## 6. Strictly Sequential 4-Stage Execution Protocol (16 Unified Scenarios)
 
 Run **Stages 0–3** completely on **Target A (Madmail)**, cool down, verify idle, then run the exact same **Stages 0–3** on **Target B (Chatmail Relay)**. Every multi-client stress, scaling, ramp, and 1k fan-in scenario caps per-sender volume at `≤ 8` messages/account so `cmdeploy` is measured at its **true server ceiling** rather than its default per-account anti-spam burst limiter:
 
@@ -126,6 +127,7 @@ Run **Stages 0–3** completely on **Target A (Madmail)**, cool down, verify idl
 | | `group-reply-cascade` (`[G2]`) | 6 simultaneous senders bursting replies into a 20-member group (114 deliveries, fan-out skew, `0` `451` errors). |
 | | `group-federated` (`[G3]`) | Mixed local + federated group fan-out delivery check (with lazy-auth pre-initialization). |
 | | `group-rcpt-limit` (`[G4]`) | Progressive SMTP `RCPT TO` group sizes (`15`, `50`, `100`) & max accepted recipients per transaction. |
+| | `large-group-chat` (`[G5]`) | Realistic 100-member active group conversation + 8-sender burst (`2,376` real 99-recipient OpenPGP/MIME deliveries, per-stage SMTP + fan-out skew + full resource telemetry). |
 | | `soak` (`08`) | Steady-state sustained load verifying latency stability and zero memory/FD/blob drift. |
 
 ### Capacity & Unit-Economics Model (Answering Q1, Q2, Q3)

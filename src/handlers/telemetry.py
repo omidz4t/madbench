@@ -79,7 +79,7 @@ def build_telemetry_start_script(role: str, interval_ms: int = 1000) -> str:
             "    if not p.is_file(): return 0",
             "    for ln in p.read_text(errors='ignore').splitlines():",
             "        toks = ln.split()",
-            "        if len(toks) >= 10 and toks[2] in ('sda', 'vda', 'nvme0n1', 'xvda'):",
+            "        if len(toks) >= 10 and toks[2] in ('sda', 'sdb', 'vda', 'vdb', 'nvme0n1', 'nvme1n1', 'xvda', 'xvdb'):",
             "            try: total += int(toks[9])",
             "            except Exception: pass",
             "    return total",

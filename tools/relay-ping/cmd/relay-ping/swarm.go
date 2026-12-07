@@ -7,11 +7,13 @@ import (
 	"encoding/binary"
 	"flag"
 	"fmt"
+	"io"
 	"math"
 	"math/rand"
 	"net"
 	"net/http"
 	"os"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -299,7 +301,7 @@ func cliIdleScale(args []string) error {
 // ---------- chat-swarm (open-loop Poisson + persistent IDLE pool + group fan-out) ----------
 
 type SwarmConfig struct {
-	Mode          string // "realistic" | "group-media" | "group-cascade" | "soak"
+	Mode          string // "realistic" | "group-media" | "group-cascade" | "large-group" | "soak"
 	RateRPS       float64
 	Duration      time.Duration
 	Drain         time.Duration
@@ -309,6 +311,8 @@ type SwarmConfig struct {
 	MediaBytes    int
 	Bg1to1Count   int
 	Senders       int
+	SteadyMsgs    int
+	BurstSenders  int
 	MockMXAddr    string
 	RemoteFailPct float64
 	CSVOutPath    string
@@ -346,6 +350,10 @@ type SwarmResult struct {
 	DeliveredRecvs int                        `json:"delivered_deliveries"`
 	SendErrors     int                        `json:"send_errors"`
 	DeliveryRatio  float64                    `json:"delivery_ratio"`
+	WireAvgBytes   int                        `json:"wire_avg_bytes,omitempty"`
+	SMTPDialAuthMs LatencyStats               `json:"smtp_dial_auth_ms,omitempty"`
+	SMTPRcptMs     LatencyStats               `json:"smtp_rcpt_ms,omitempty"`
+	SMTPDataMs     LatencyStats               `json:"smtp_data_ms,omitempty"`
 	SMTPSubmitMs   LatencyStats               `json:"smtp_submit_ms"`
 	TotalE2EMs     LatencyStats               `json:"total_e2e_ms"`
 	GroupFirstMs   LatencyStats               `json:"group_first_ms,omitempty"`
@@ -403,33 +411,64 @@ func RunChatSwarm(ctx context.Context, accounts []chatmail.Account, cfg SwarmCon
 		return SwarmResult{}, err
 	}
 
-	// Pre-generate 1 Curve25519 PGP keypair per user so message encryption is realistic & fast.
+	// Pre-generate 1 Curve25519 PGP keypair per user in parallel so 100+ users start quickly.
 	keys := make([]*crypto.Key, len(accounts))
-	for i, acc := range accounts {
-		kp, err := message.GenerateKey(acc.Username)
-		if err != nil {
-			return SwarmResult{}, fmt.Errorf("keygen %s: %w", acc.Username, err)
+	{
+		keySem := make(chan struct{}, maxInt(2, runtime.NumCPU()))
+		var keyWg sync.WaitGroup
+		var keyErrMu sync.Mutex
+		var keyErr error
+		for i, acc := range accounts {
+			keyWg.Add(1)
+			keySem <- struct{}{}
+			go func(idx int, username string) {
+				defer keyWg.Done()
+				defer func() { <-keySem }()
+				kp, err := message.GenerateKey(username)
+				if err != nil {
+					keyErrMu.Lock()
+					if keyErr == nil {
+						keyErr = fmt.Errorf("keygen %s: %w", username, err)
+					}
+					keyErrMu.Unlock()
+					return
+				}
+				pub, err := kp.Key.ToPublic()
+				if err != nil {
+					keyErrMu.Lock()
+					if keyErr == nil {
+						keyErr = fmt.Errorf("pubkey %s: %w", username, err)
+					}
+					keyErrMu.Unlock()
+					return
+				}
+				keys[idx] = pub
+			}(i, acc.Username)
 		}
-		pub, err := kp.Key.ToPublic()
-		if err != nil {
-			return SwarmResult{}, fmt.Errorf("pubkey %s: %w", acc.Username, err)
+		keyWg.Wait()
+		if keyErr != nil {
+			return SwarmResult{}, keyErr
 		}
-		keys[i] = pub
 	}
 
 	// Tracked messages map: message-id -> *trackedMsg
 	var (
-		trackMu   sync.RWMutex
-		tracked   = make(map[string]*trackedMsg)
-		encMu     sync.Mutex
-		smtpMu    sync.Mutex
-		smtpLats  []float64
-		errMu     sync.Mutex
-		sampleErr []string
-		sendErrs  int64
-		sentCount int64
-		recvCount int64
-		expCount  int64
+		trackMu    sync.RWMutex
+		tracked    = make(map[string]*trackedMsg)
+		encMu      sync.Mutex
+		smtpMu     sync.Mutex
+		dialLats   []float64
+		rcptLats   []float64
+		dataLats   []float64
+		smtpLats   []float64
+		wireBytes  int64
+		wireCount  int64
+		errMu      sync.Mutex
+		sampleErr  []string
+		sendErrs   int64
+		sentCount  int64
+		recvCount  int64
+		expCount   int64
 	)
 	recordSwarmErr := func(e error) {
 		if e == nil {
@@ -444,53 +483,75 @@ func RunChatSwarm(ctx context.Context, accounts []chatmail.Account, cfg SwarmCon
 	}
 
 	// Start 1 persistent TLS :993 IMAP IDLE worker goroutine per account.
+	// Throttle initial dial/login concurrency so large pools (100+ users) warm up cleanly
+	// without overwhelming lazy JIT auth daemons (e.g. Chatmail doveauth).
 	workerCtx, cancelWorkers := context.WithCancel(ctx)
 	var workerWg sync.WaitGroup
 	readyCh := make(chan error, len(accounts))
+	loginSem := make(chan struct{}, 16)
 
 	for i, acc := range accounts {
 		workerWg.Add(1)
 		go func(idx int, account chatmail.Account) {
 			defer workerWg.Done()
-			notifyCh := make(chan struct{}, 32)
-			opts := &mailtransport.DialOptions{LocalIP: ipPool.ipFor(idx), Timeout: 15 * time.Second}
+			notifyCh := make(chan struct{}, 64)
+			opts := &mailtransport.DialOptions{LocalIP: ipPool.ipFor(idx), Timeout: 20 * time.Second}
 			tlsCfg := mailtransport.TLSConfig(hostOf(account.IMAPAddress), true)
-			cli, err := mailtransport.DialIMAP(
-				workerCtx,
-				account.IMAPAddress,
-				account.IMAPSecurity,
-				nil,
-				tlsCfg,
-				opts,
-				func(o *imapclient.Options) {
-					o.UnilateralDataHandler = &imapclient.UnilateralDataHandler{
-						Mailbox: func(data *imapclient.UnilateralDataMailbox) {
-							if data.NumMessages != nil {
-								select {
-								case notifyCh <- struct{}{}:
-								default:
+
+			var cli *imapclient.Client
+			var initErr error
+			loginSem <- struct{}{}
+			for attempt := 0; attempt < 3; attempt++ {
+				if attempt > 0 {
+					time.Sleep(time.Duration(250*attempt) * time.Millisecond)
+				}
+				c, err := mailtransport.DialIMAP(
+					workerCtx,
+					account.IMAPAddress,
+					account.IMAPSecurity,
+					nil,
+					tlsCfg,
+					opts,
+					func(o *imapclient.Options) {
+						o.UnilateralDataHandler = &imapclient.UnilateralDataHandler{
+							Mailbox: func(data *imapclient.UnilateralDataMailbox) {
+								if data.NumMessages != nil {
+									select {
+									case notifyCh <- struct{}{}:
+									default:
+									}
 								}
-							}
-						},
-					}
-				},
-			)
-			if err != nil {
-				readyCh <- fmt.Errorf("imap dial %s: %w", account.Username, err)
+							},
+						}
+					},
+				)
+				if err != nil {
+					initErr = fmt.Errorf("imap dial %s: %w", account.Username, err)
+					continue
+				}
+				if err := c.Login(account.Username, account.Password).Wait(); err != nil {
+					_ = c.Close()
+					initErr = fmt.Errorf("imap login %s: %w", account.Username, err)
+					continue
+				}
+				if _, err := c.Select("INBOX", nil).Wait(); err != nil {
+					_ = c.Close()
+					initErr = fmt.Errorf("imap select %s: %w", account.Username, err)
+					continue
+				}
+				cli = c
+				initErr = nil
+				break
+			}
+			<-loginSem
+			if initErr != nil {
+				readyCh <- initErr
 				return
 			}
 			defer func() {
 				_ = cli.Logout().Wait()
 				_ = cli.Close()
 			}()
-			if err := cli.Login(account.Username, account.Password).Wait(); err != nil {
-				readyCh <- fmt.Errorf("imap login %s: %w", account.Username, err)
-				return
-			}
-			if _, err := cli.Select("INBOX", nil).Wait(); err != nil {
-				readyCh <- fmt.Errorf("imap select %s: %w", account.Username, err)
-				return
-			}
 			readyCh <- nil
 
 			seenUIDs := make(map[imap.UID]struct{})
@@ -671,10 +732,232 @@ func RunChatSwarm(ctx context.Context, accounts []chatmail.Account, cfg SwarmCon
 		}()
 	}
 
+	// Prebuilt-wire SMTP dispatch with granular dial/auth, RCPT TO, and DATA timings.
+	dispatchPrebuilt := func(class string, senderIdx int, rcptEmails []string, msgID string, wire []byte) {
+		sendWg.Add(1)
+		sendSem <- struct{}{}
+		go func() {
+			defer sendWg.Done()
+			defer func() { <-sendSem }()
+
+			sender := accounts[senderIdx]
+			atomic.AddInt64(&wireBytes, int64(len(wire)))
+			atomic.AddInt64(&wireCount, 1)
+
+			opts := &mailtransport.DialOptions{LocalIP: ipPool.ipFor(senderIdx), Timeout: 30 * time.Second}
+			tlsCfg := mailtransport.TLSConfig(hostOf(sender.SMTPAddress), true)
+			var (
+				sendErr    error
+				dialAuthMs float64
+				rcptMs     float64
+				dataMs     float64
+				submitMs   float64
+			)
+			tm := &trackedMsg{
+				id:       msgID,
+				class:    class,
+				expected: len(rcptEmails),
+			}
+			trackMu.Lock()
+			tracked[msgID] = tm
+			trackMu.Unlock()
+			atomic.AddInt64(&expCount, int64(len(rcptEmails)))
+
+			for attempt := 0; attempt < 3; attempt++ {
+				if attempt > 0 {
+					time.Sleep(time.Duration(250*attempt) * time.Millisecond)
+				}
+				tDial := time.Now()
+				c, derr := mailtransport.DialSMTP(ctx, sender.SMTPAddress, sender.SMTPSecurity, tlsCfg, opts)
+				if derr != nil {
+					sendErr = derr
+					continue
+				}
+				if aerr := c.Auth(sasl.NewPlainClient("", sender.Username, sender.Password)); aerr != nil {
+					_ = c.Close()
+					sendErr = aerr
+					continue
+				}
+				dialAuthMs = float64(time.Since(tDial).Microseconds()) / 1000.0
+
+				tSub := time.Now()
+				tm.mu.Lock()
+				tm.scheduledAt = tSub
+				tm.mu.Unlock()
+
+				if merr := c.Mail(sender.Username, nil); merr != nil {
+					_ = c.Close()
+					sendErr = merr
+					continue
+				}
+				tRcpt := time.Now()
+				var rerr error
+				for _, r := range rcptEmails {
+					if err := c.Rcpt(r, nil); err != nil {
+						rerr = err
+						break
+					}
+				}
+				rcptMs = float64(time.Since(tRcpt).Microseconds()) / 1000.0
+				if rerr != nil {
+					_ = c.Close()
+					sendErr = rerr
+					low := strings.ToLower(rerr.Error())
+					if isRateLimitErr(rerr) || strings.Contains(low, "busy") || strings.Contains(low, "locked") || strings.Contains(low, "eof") || strings.Contains(low, "reset") {
+						continue
+					}
+					break
+				}
+				tData := time.Now()
+				w, werr := c.Data()
+				if werr == nil {
+					if _, cerr := io.Copy(w, bytes.NewReader(wire)); cerr != nil {
+						werr = cerr
+					} else {
+						werr = w.Close()
+					}
+				}
+				dataMs = float64(time.Since(tData).Microseconds()) / 1000.0
+				if werr != nil {
+					_ = c.Close()
+					sendErr = werr
+					low := strings.ToLower(werr.Error())
+					if isRateLimitErr(werr) || strings.Contains(low, "busy") || strings.Contains(low, "locked") || strings.Contains(low, "eof") || strings.Contains(low, "reset") {
+						continue
+					}
+					break
+				}
+				submitMs = float64(time.Since(tSub).Microseconds()) / 1000.0
+				_ = c.Quit()
+				_ = c.Close()
+				sendErr = nil
+				break
+			}
+			if sendErr != nil {
+				recordSwarmErr(sendErr)
+				return
+			}
+			tm.smtpDoneAt = time.Now()
+			smtpMu.Lock()
+			dialLats = append(dialLats, dialAuthMs)
+			rcptLats = append(rcptLats, rcptMs)
+			dataLats = append(dataLats, dataMs)
+			smtpLats = append(smtpLats, submitMs)
+			smtpMu.Unlock()
+			atomic.AddInt64(&sentCount, 1)
+		}()
+	}
+
 	rng := rand.New(rand.NewSource(cfg.Seed + time.Now().UnixNano()))
 	tRunStart := time.Now()
 
 	switch cfg.Mode {
+	case "large-group":
+		// Realistic active large group (default 100 online members, 100 persistent IDLE clients):
+		// Phase 1: steady mixed text (75%) + media (25%) conversation across distinct speakers.
+		// Phase 2: simultaneous multi-sender reply cascade (75% text + 25% media) into the same group.
+		// All messages are pre-encrypted with real per-recipient OpenPGP PKESK headers BEFORE timing starts
+		// so zero client-side crypto overhead contaminates server fan-out latency.
+		steadyMsgs := cfg.SteadyMsgs
+		if steadyMsgs <= 0 {
+			steadyMsgs = 16
+		}
+		burstSenders := cfg.BurstSenders
+		if burstSenders <= 0 {
+			burstSenders = minInt(8, cfg.GroupSize)
+		}
+		type prebuiltMsg struct {
+			class      string
+			senderIdx  int
+			rcptEmails []string
+			msgID      string
+			wire       []byte
+		}
+		totalPlan := steadyMsgs + burstSenders
+		planned := make([]prebuiltMsg, totalPlan)
+		for i := 0; i < totalPlan; i++ {
+			senderIdx := i % cfg.GroupSize
+			isBurst := i >= steadyMsgs
+			isMedia := (i % 4) == 3
+			cls := "steady_text"
+			bodyLen := cfg.BodyBytes
+			if isBurst {
+				cls = "burst_text"
+			}
+			if isMedia {
+				bodyLen = cfg.MediaBytes
+				if isBurst {
+					cls = "burst_media"
+				} else {
+					cls = "steady_media"
+				}
+			}
+			rcptEmails := make([]string, 0, cfg.GroupSize-1)
+			rcptKeys := make([]*crypto.Key, 0, cfg.GroupSize-1)
+			for m := 0; m < cfg.GroupSize; m++ {
+				if m == senderIdx {
+					continue
+				}
+				rcptEmails = append(rcptEmails, accounts[m].Username)
+				rcptKeys = append(rcptKeys, keys[m])
+			}
+			payload := string(bytes.Repeat([]byte("G"), bodyLen))
+			encMu.Lock()
+			rawID, wire, err := message.BuildEncryptedMIME(
+				accounts[senderIdx].Username,
+				rcptEmails,
+				fmt.Sprintf("madbench-lg-%s-%d", cls, i+1),
+				payload,
+				rcptKeys,
+			)
+			encMu.Unlock()
+			if err != nil {
+				cancelWorkers()
+				workerWg.Wait()
+				return SwarmResult{}, fmt.Errorf("large-group pre-encrypt: %w", err)
+			}
+			planned[i] = prebuiltMsg{
+				class:      cls,
+				senderIdx:  senderIdx,
+				rcptEmails: rcptEmails,
+				msgID:      strings.Trim(rawID, "<> "),
+				wire:       wire,
+			}
+		}
+
+		// Reset run start strictly after pre-encryption so throughput/duration reflect pure server work.
+		tRunStart = time.Now()
+		paceInterval := time.Duration(float64(time.Second) / cfg.RateRPS)
+		if paceInterval < 50*time.Millisecond {
+			paceInterval = 50 * time.Millisecond
+		}
+		// Phase 1: steady group conversation
+		for i := 0; i < steadyMsgs; i++ {
+			if ctx.Err() != nil {
+				break
+			}
+			p := planned[i]
+			dispatchPrebuilt(p.class, p.senderIdx, p.rcptEmails, p.msgID, p.wire)
+			if i+1 < steadyMsgs {
+				select {
+				case <-time.After(paceInterval):
+				case <-ctx.Done():
+				}
+			}
+		}
+		// Short pause before simultaneous burst so steady phase settles cleanly
+		select {
+		case <-time.After(1500 * time.Millisecond):
+		case <-ctx.Done():
+		}
+		// Phase 2: simultaneous multi-sender reply burst
+		for i := steadyMsgs; i < totalPlan; i++ {
+			if ctx.Err() != nil {
+				break
+			}
+			p := planned[i]
+			dispatchPrebuilt(p.class, p.senderIdx, p.rcptEmails, p.msgID, p.wire)
+		}
 	case "group-media":
 		// [G1]: 1 large media message to group_size-1 recipients + concurrent 1:1 text messages
 		rcpts := make([]int, 0, cfg.GroupSize-1)
@@ -852,6 +1135,11 @@ func RunChatSwarm(ctx context.Context, accounts []chatmail.Account, cfg SwarmCon
 		elapsedRun = 0.001
 	}
 
+	avgWire := 0
+	if wc := atomic.LoadInt64(&wireCount); wc > 0 {
+		avgWire = int(atomic.LoadInt64(&wireBytes) / wc)
+	}
+
 	return SwarmResult{
 		Test:           "chat-swarm",
 		Mode:           cfg.Mode,
@@ -865,6 +1153,10 @@ func RunChatSwarm(ctx context.Context, accounts []chatmail.Account, cfg SwarmCon
 		DeliveredRecvs: deliv,
 		SendErrors:     int(atomic.LoadInt64(&sendErrs)),
 		DeliveryRatio:  ratio,
+		WireAvgBytes:   avgWire,
+		SMTPDialAuthMs: CalcStats(dialLats),
+		SMTPRcptMs:     CalcStats(rcptLats),
+		SMTPDataMs:     CalcStats(dataLats),
 		SMTPSubmitMs:   CalcStats(smtpLats),
 		TotalE2EMs:     CalcStats(allE2E),
 		GroupFirstMs:   CalcStats(grpFirst),
@@ -879,7 +1171,7 @@ func cliChatSwarm(args []string) error {
 	fs := flag.NewFlagSet("chat-swarm", flag.ContinueOnError)
 	domain := fs.String("domain", "", "Relay domain (required if -accounts omitted)")
 	accountsPath := fs.String("accounts", "", "Optional account pool JSON")
-	mode := fs.String("mode", "realistic", "Swarm mode: realistic | group-media | group-cascade | soak")
+	mode := fs.String("mode", "realistic", "Swarm mode: realistic | group-media | group-cascade | large-group | soak")
 	users := fs.Int("users", 10, "Number of accounts to provision when -accounts is omitted")
 	rate := fs.Float64("rate", 4.0, "Open-loop Poisson message rate (msgs/sec)")
 	durationStr := fs.String("duration", "10s", "Active traffic duration (e.g. 10s, 5m)")
@@ -889,6 +1181,8 @@ func cliChatSwarm(args []string) error {
 	bodyBytes := fs.Int("body-bytes", 1024, "Standard text payload bytes")
 	mediaBytes := fs.Int("media-bytes", 262144, "Media payload bytes (group-media / 1:1 media)")
 	senders := fs.Int("senders", 6, "Simultaneous senders for group-cascade")
+	steadyMsgs := fs.Int("steady-msgs", 16, "Steady conversation messages for large-group mode")
+	burstSenders := fs.Int("burst-senders", 8, "Simultaneous burst senders for large-group mode")
 	csvOut := fs.String("csv-out", "", "Optional CSV path for per-message latencies")
 	outPath := fs.String("out", "", "Output JSON path (default stdout)")
 	if err := fs.Parse(args); err != nil {
@@ -917,7 +1211,7 @@ func cliChatSwarm(args []string) error {
 			return fmt.Errorf("-domain or -accounts is required")
 		}
 		need := *users
-		if *mode == "group-media" || *mode == "group-cascade" {
+		if *mode == "group-media" || *mode == "group-cascade" || *mode == "large-group" {
 			if *groupSize > need {
 				need = *groupSize
 			}
@@ -930,16 +1224,18 @@ func cliChatSwarm(args []string) error {
 	}
 
 	res, err := RunChatSwarm(ctx, accounts, SwarmConfig{
-		Mode:       *mode,
-		RateRPS:    *rate,
-		Duration:   dur,
-		Drain:      drain,
-		SrcCIDR:    *srcCIDR,
-		GroupSize:  *groupSize,
-		BodyBytes:  *bodyBytes,
-		MediaBytes: *mediaBytes,
-		Senders:    *senders,
-		CSVOutPath: *csvOut,
+		Mode:         *mode,
+		RateRPS:      *rate,
+		Duration:     dur,
+		Drain:        drain,
+		SrcCIDR:      *srcCIDR,
+		GroupSize:    *groupSize,
+		BodyBytes:    *bodyBytes,
+		MediaBytes:   *mediaBytes,
+		Senders:      *senders,
+		SteadyMsgs:   *steadyMsgs,
+		BurstSenders: *burstSenders,
+		CSVOutPath:   *csvOut,
 	})
 	if err != nil {
 		return err

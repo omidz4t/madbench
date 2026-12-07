@@ -84,6 +84,7 @@ madbench bench group-media-storm [--target <all|madmail|chatmail>] [--group-size
 madbench bench group-reply-cascade [--target <all|madmail|chatmail>] [--group-size <n>] [--senders <n>] [--window-sec <sec>] [--remote-sender] [--output <file>]
 madbench bench group-federated [--target <all|madmail|chatmail>] [--local-members <n>] [--remote-members <n>] [--remote-fail-pct <pct>] [--remote-sender] [--output <file>]
 madbench bench group-rcpt-limit [--target <all|madmail|chatmail>] [--sizes <15,50,100,200>] [--test-over-quota] [--remote-sender] [--output <file>]
+madbench bench large-group-chat [--target <all|madmail|chatmail>] [--users <n>] [--group-size <n>] [--rate <rps>] [--payload-bytes <n>] [--media-bytes <n>] [--remote-sender] [--output <file>]
 
 # Telemetry & Reporting
 madbench telemetry start [--role <all|madmail|chatmail>] [--interval-ms <ms>] [--out-dir <dir>]

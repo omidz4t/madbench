@@ -161,6 +161,8 @@ def _extract_throughput_items(scenario: str, metrics: dict[str, Any]) -> list[tu
         out.append(("05 Realistic Chat", float(metrics["achieved_rps"]), "deliv/s"))
     if scenario == "ramp-load" and float(metrics.get("peak_achieved_rps", 0.0)) > 0:
         out.append(("07 Ramp-Load Peak", float(metrics["peak_achieved_rps"]), "rps"))
+    if scenario == "large-group-chat" and float(metrics.get("achieved_rps", 0.0)) > 0:
+        out.append(("G5 Large Group (100u)", float(metrics["achieved_rps"]), "deliv/s"))
     return out
 
 
@@ -243,6 +245,17 @@ def _primary_score(scenario: str, res: dict[str, Any]) -> dict[str, Any]:
         deliv = int(m.get("delivered_deliveries", 0))
         exp = int(m.get("expected_deliveries", 0))
         return {"text": f"{lat['p50']:.1f} / {lat['p95']:.1f} ms ({deliv}/{exp})", "val": lat["p50"], "dir": "lower", "ok": True}
+    if scenario == "large-group-chat":
+        deliv = int(m.get("delivered_deliveries", 0))
+        exp = int(m.get("expected_deliveries", 0))
+        skew = float((m.get("group_skew_ms") or {}).get("p50_ms", 0.0))
+        rps = float(m.get("achieved_rps", 0.0))
+        return {
+            "text": f"{lat['p50']:.1f}/{lat['p95']:.1f}ms (skew {skew:.1f}ms, {rps:.0f} deliv/s, {deliv}/{exp})",
+            "val": lat["p50"],
+            "dir": "lower",
+            "ok": True,
+        }
     if scenario == "ramp-load":
         peak = float(m.get("peak_achieved_rps", 0.0))
         return {"text": f"Peak {peak:.1f} rps ({lat['p50']:.1f} ms p50)", "val": peak, "dir": "higher", "ok": True}

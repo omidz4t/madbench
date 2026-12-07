@@ -154,7 +154,7 @@ def build_hygiene_audit_script(role: str) -> str:
             "if ds.is_file():",
             "    for ln in ds.read_text(errors='ignore').splitlines():",
             "        parts = ln.split()",
-            "        if len(parts) >= 10 and parts[2] in ('sda', 'vda', 'nvme0n1', 'xvda'):",
+            "        if len(parts) >= 10 and parts[2] in ('sda', 'sdb', 'vda', 'vdb', 'nvme0n1', 'nvme1n1', 'xvda', 'xvdb'):",
             "            try: disk_write_sectors += int(parts[9])",
             "            except Exception: pass",
             "print(json.dumps({",

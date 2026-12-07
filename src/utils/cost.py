@@ -38,6 +38,7 @@ DEFAULT_SCENARIO_MINUTES: dict[str, float] = {
     "group-reply-cascade": 1.0,
     "group-federated": 0.8,
     "group-rcpt-limit": 1.0,
+    "large-group-chat": 2.0,
 }
 
 

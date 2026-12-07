@@ -111,6 +111,27 @@ func TestRunChatSwarmRealisticAndCascadeMock(t *testing.T) {
 	if g1.ByClass["group_media"].Delivered != 3 || g1.ByClass["bg_1to1_text"].Delivered != 2 {
 		t.Fatalf("unexpected G1 stats: %+v", g1.ByClass)
 	}
+
+	// 4. Large-group realistic mode (steady text+media + simultaneous burst + per-stage SMTP stats)
+	lg, err := RunChatSwarm(context.Background(), accounts, SwarmConfig{
+		Mode:         "large-group",
+		GroupSize:    4,
+		SteadyMsgs:   4,
+		BurstSenders: 4,
+		RateRPS:      20.0,
+		BodyBytes:    256,
+		MediaBytes:   4096,
+		Drain:        4 * time.Second,
+	})
+	if err != nil {
+		t.Fatalf("RunChatSwarm large-group: %v", err)
+	}
+	if lg.SentMessages != 8 || lg.ExpectedRecvs != 24 || lg.DeliveredRecvs != 24 || lg.SendErrors != 0 {
+		t.Fatalf("unexpected large-group stats: sent=%d exp=%d deliv=%d err=%d", lg.SentMessages, lg.ExpectedRecvs, lg.DeliveredRecvs, lg.SendErrors)
+	}
+	if lg.SMTPRcptMs.Count != 8 || lg.SMTPDataMs.Count != 8 || lg.GroupSkewMs.Count != 8 {
+		t.Fatalf("expected granular SMTP & group stats: rcpt=%d data=%d skew=%d", lg.SMTPRcptMs.Count, lg.SMTPDataMs.Count, lg.GroupSkewMs.Count)
+	}
 }
 
 func TestMockPeerMX(t *testing.T) {

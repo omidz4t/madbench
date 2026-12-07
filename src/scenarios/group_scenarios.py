@@ -385,3 +385,74 @@ class GroupRcptLimitScenario(Scenario):
                 metrics={"probes": probes},
                 error=str(exc),
             )
+
+
+class LargeGroupChatScenario(Scenario):
+    """[G5] Realistic active large group (100 online members, steady text+media + simultaneous burst)."""
+
+    name = "large-group-chat"
+    description = (
+        "[G5] Realistic 100-member active group chat (steady text+media + simultaneous reply burst "
+        "with live IMAP IDLE fetch+delete and per-stage SMTP RCPT/DATA/skew diagnostics)."
+    )
+
+    def run(self, ctx: ScenarioContext) -> ScenarioResult:
+        started = time.monotonic()
+        group_size = max(10, int(ctx.params.get("group_size", 100)))
+        steady_msgs = max(4, int(ctx.params.get("steady_msgs", 16)))
+        burst_senders = max(2, int(ctx.params.get("burst_senders", 8)))
+        rate = float(ctx.params.get("rate", 1.5))
+        body_bytes = max(512, int(ctx.params.get("payload_bytes", 2048)))
+        media_bytes = max(16384, int(ctx.params.get("media_bytes", 131072)))
+        drain = str(ctx.params.get("drain", "35s"))
+        src_cidr = "10.100.128.0/17" if ctx.vlan_ip else ""
+
+        cmd = [
+            "chat-swarm",
+            "-domain",
+            ctx.target_domain,
+            "-mode",
+            "large-group",
+            "-users",
+            str(group_size),
+            "-group-size",
+            str(group_size),
+            "-steady-msgs",
+            str(steady_msgs),
+            "-burst-senders",
+            str(burst_senders),
+            "-rate",
+            str(rate),
+            "-body-bytes",
+            str(body_bytes),
+            "-media-bytes",
+            str(media_bytes),
+            "-drain",
+            drain,
+        ]
+        if src_cidr:
+            cmd.extend(["-src-cidr", src_cidr])
+        try:
+            out = _exec_relay_ping(ctx, cmd, timeout=max(300.0, group_size * 3.0 + 120.0))
+            delivered = int(out.get("delivered_deliveries", 0))
+            expected = int(
+                out.get("expected_deliveries", (steady_msgs + burst_senders) * max(1, group_size - 1))
+            )
+            ratio = (delivered / expected) if expected > 0 else 0.0
+            return ScenarioResult(
+                scenario=self.name,
+                target_role=ctx.target_role,
+                target_domain=ctx.target_domain,
+                ok=ratio >= 0.99 and int(out.get("send_errors", 0)) == 0,
+                duration_sec=round(time.monotonic() - started, 3),
+                metrics=out,
+            )
+        except Exception as exc:
+            return ScenarioResult(
+                scenario=self.name,
+                target_role=ctx.target_role,
+                target_domain=ctx.target_domain,
+                ok=False,
+                duration_sec=round(time.monotonic() - started, 3),
+                error=str(exc),
+            )
