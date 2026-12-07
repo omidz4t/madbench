@@ -1,0 +1,95 @@
+madbench
+
+# Convention:
+#   -field <type>            Required input field
+#   -field <type|optional>   Optional input field
+#   --option                 Command option / flag
+
+# Global Options
+#   --env-file <path>
+#   --state-file <path>
+
+# Infrastructure & Lifecycle
+madbench init [--ssh-key <path>] [--no-generate-ssh-key] [--skip-build] [--skip-sigma] [--test-relay-ping] [--goos <os>] [--goarch <arch>] [--native] [--force]
+madbench provision [--roles <roles>] [--prefix <prefix>] [--region <region>] [--target-type <type>] [--sender-type <type>] [--image <image>] [--vlan-label <label>] [--no-vlan] [--skip-dns] [--yes] [--wait-timeout <sec>]
+madbench status [--live] [--json]
+madbench teardown [--roles <roles>] [--keep-dns] [--sweep] [--prefix <prefix>]
+madbench remove <target> [--keep-dns] [--state-only]
+  -target <role|label|ip|host>
+
+# DNS Management (Cloudflare)
+madbench dns list [--json]
+madbench dns sync [--role <all|madmail|chatmail>]
+madbench dns delete [--role <all|madmail|chatmail>]
+
+# Cloud VLAN & Network Emulation
+madbench vlan [--iface <iface>] [--mtu <mtu>] [--netem-delay-ms <ms>] [--netem-jitter-ms <ms>] [--netem-loss-pct <pct>] [--ssh-key <path>]
+
+# SSH & Remote Access
+madbench ssh <target> [--user <user>] [--port <port>] [--ssh-key <path>]
+  -target <role|label|ip|host>
+madbench ssh exec <target> <command> [--user <user>] [--port <port>] [--ssh-key <path>] [--timeout <sec>]
+  -target <role|label|ip|host>
+  -command <string>
+madbench ssh upload <target> <local-path> <remote-path> [--user <user>] [--port <port>] [--ssh-key <path>]
+  -target <role|label|ip|host>
+  -local-path <path>
+  -remote-path <path>
+madbench ssh download <target> <remote-path> <local-path> [--user <user>] [--port <port>] [--ssh-key <path>]
+  -target <role|label|ip|host>
+  -remote-path <path>
+  -local-path <path>
+madbench ssh check [<target>] [--user <user>] [--port <port>] [--timeout <sec>] [--ssh-key <path>]
+  -target <role|label|ip|host|optional>
+
+# Deployment & Binary Management
+madbench deploy madmail [--acme-email <email>] [--madmail-binary <file>] [--update-bin] [--target-bin <path>] [--no-backup] [--skip-dns] [--skip-wait-ssh] [--ssh-key <path>]
+madbench deploy chatmail [--acme-email <email>] [--chatmail-max-spm <n>] [--chatmail-burst <n>] [--skip-dns] [--skip-wait-ssh] [--ssh-key <path>]
+madbench deploy all [--acme-email <email>] [--madmail-binary <file>] [--skip-dns] [--skip-wait-ssh] [--ssh-key <path>]
+madbench update-madmail --binary <file> [--host <ip>] [--domain <fqdn>] [--target-bin <path>] [--no-backup] [--skip-wait-ssh] [--ssh-key <path>] [--json]
+  -binary <path>
+madbench build-relay-ping [--source-dir <dir>] [--output <file>] [--goos <os>] [--goarch <arch>] [--native] [--test] [--upload-sender] [--host <ip>] [--remote-path <path>] [--ssh-key <path>] [--json]
+madbench uninstall <madmail|chatmail|all> [--purge] [--skip-wait-ssh] [--ssh-key <path>]
+  -target <madmail|chatmail|all>
+
+# Scenario Runner & Sequential Suite
+madbench bench --list
+madbench scenario list [--json]
+madbench scenario describe <name>
+  -name <string>
+madbench scenario preflight [--target <all|madmail|chatmail>] [--users <n>] [--canaries <n>] [--remote-sender]
+madbench scenario run <name> [--target <all|madmail|chatmail>] [--profile <lan|wan>] [--remote-sender] [--cooldown <sec>] [--output <file>]
+  -name <string>
+madbench scenario <name> start [--target <all|madmail|chatmail>] [--stages <0,1,2,3>] [--prefix <prefix>] [--profile <lan|wan>] [--target-type <type>] [--sender-type <type>] [--madmail-binary <file>] [--cooldown <sec>] [--keep-servers] [--skip-provision] [--notify-sigma] [--notify-webxdc] [--yes] [--ssh-key <path>]
+  -name <string>
+madbench scenario suite [--target <all|madmail|chatmail>] [--stages <0,1,2,3>] [--profile <lan|wan>] [--remote-sender] [--cooldown <sec>] [--out-dir <dir>]
+
+# Core Benchmark Scenarios
+madbench bench provision-bench [--target <all|madmail|chatmail>] [--domain <fqdn>] [--relay-ping-bin <path>] [--remote-sender] [--cooldown <sec>] [--output <file>]
+madbench bench ping [--target <all|madmail|chatmail>] [--domain <fqdn>] [--relay-ping-bin <path>] [--remote-sender] [--count <n>] [--timeout <sec>] [--cooldown <sec>] [--output <file>]
+madbench bench stress-10w [--target <all|madmail|chatmail>] [--domain <fqdn>] [--relay-ping-bin <path>] [--remote-sender] [--cooldown <sec>] [--output <file>]
+madbench bench stress-30w [--target <all|madmail|chatmail>] [--domain <fqdn>] [--relay-ping-bin <path>] [--remote-sender] [--cooldown <sec>] [--output <file>]
+madbench bench max-throughput [--target <all|madmail|chatmail>] [--domain <fqdn>] [--relay-ping-bin <path>] [--remote-sender] [--cooldown <sec>] [--output <file>]
+madbench bench single-sender-burst [--target <all|madmail|chatmail>] [--domain <fqdn>] [--relay-ping-bin <path>] [--remote-sender] [--cooldown <sec>] [--output <file>]
+madbench bench fan-in [--target <all|madmail|chatmail>] [--domain <fqdn>] [--relay-ping-bin <path>] [--remote-sender] [--cooldown <sec>] [--output <file>]
+madbench bench concurrent-chat [--target <all|madmail|chatmail>] [--domain <fqdn>] [--relay-ping-bin <path>] [--remote-sender] [--workers <n>] [--messages-per-worker <n>] [--timeout <sec>] [--local-ip-prefix <prefix>] [--cooldown <sec>] [--output <file>]
+madbench bench idle-scale [--target <all|madmail|chatmail>] [--steps <1000,2500,5000,10000>] [--hold-sec <sec>] [--local-ip-prefix <prefix>] [--remote-sender] [--output <file>]
+madbench bench realistic-chat [--target <all|madmail|chatmail>] [--users <n>] [--rate <rps>] [--duration <dur>] [--profile <lan|wan>] [--canaries <n>] [--remote-sender] [--output <file>]
+madbench bench ramp-load [--target <all|madmail|chatmail>] [--start-rps <n>] [--max-rps <n>] [--step-sec <n>] [--remote-sender] [--output <file>]
+madbench bench soak [--target <all|madmail|chatmail>] [--duration <dur>] [--workers <n>] [--rate <rps>] [--remote-sender] [--output <file>]
+
+# Group Chat Scenarios
+madbench bench group-chat [--target <all|madmail|chatmail>] [--group-size <n>] [--groups <n>] [--messages <n>] [--payload-bytes <n>] [--remote-sender] [--output <file>]
+madbench bench group-media-storm [--target <all|madmail|chatmail>] [--group-size <n>] [--media-bytes <n>] [--bg-1to1-rps <n>] [--remote-sender] [--output <file>]
+madbench bench group-reply-cascade [--target <all|madmail|chatmail>] [--group-size <n>] [--senders <n>] [--window-sec <sec>] [--remote-sender] [--output <file>]
+madbench bench group-federated [--target <all|madmail|chatmail>] [--local-members <n>] [--remote-members <n>] [--remote-fail-pct <pct>] [--remote-sender] [--output <file>]
+madbench bench group-rcpt-limit [--target <all|madmail|chatmail>] [--sizes <15,50,100,200>] [--test-over-quota] [--remote-sender] [--output <file>]
+
+# Telemetry & Reporting
+madbench telemetry start [--role <all|madmail|chatmail>] [--interval-ms <ms>] [--out-dir <dir>]
+madbench telemetry stop [--role <all|madmail|chatmail>]
+madbench telemetry pull [--role <all|madmail|chatmail>] [--out-dir <dir>]
+madbench report generate [--input-dir <dir>] [--format <md|json|html>] [--out <file>]
+madbench report compare <run-a> <run-b> [--out <file>]
+  -run-a <path>
+  -run-b <path>

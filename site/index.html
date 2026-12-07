@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>madbench Data Report</title>
+<style>
+:root {
+  --bg: #070c17;
+  --surface: #0f172a;
+  --surface2: #162137;
+  --border: #23324b;
+  --text: #e6eef9;
+  --muted: #8fa3bf;
+  --cyan: #22d3ee;
+  --cyan-soft: rgba(34,211,238,0.14);
+  --amber: #f59e0b;
+  --amber-soft: rgba(245,158,11,0.15);
+  --green: #10b981;
+  --green-soft: rgba(16,185,129,0.15);
+  --red: #f43f5e;
+  --red-soft: rgba(244,63,94,0.15);
+  --violet: #a78bfa;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 0 0 48px 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+.header {
+  background: radial-gradient(circle at top right, rgba(34,211,238,0.13), transparent 48%),
+              linear-gradient(135deg, #0b1326 0%, #111c34 65%, #0c172a 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 14px 12px 14px;
+}
+.brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.brand h1 {
+  margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.02em;
+  background: linear-gradient(90deg, #38bdf8, #22d3ee 55%, #fbbf24);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.meta-pill {
+  font-size: 10.5px; color: var(--muted); background: var(--surface2);
+  border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; white-space: nowrap;
+}
+.banner {
+  margin-top: 10px; padding: 11px 13px; border-radius: 11px;
+  border: 1px solid var(--border); background: rgba(15,23,42,0.86);
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+}
+.banner-title { font-size: 14.5px; font-weight: 800; }
+.banner-sub { font-size: 11px; color: var(--muted); }
+.kpi-strip {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 8px; margin-top: 10px;
+}
+.kpi {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+}
+.kpi .v { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+.kpi .s { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+.kpi .l { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.tabs {
+  position: sticky; top: 0; z-index: 25;
+  display: flex; gap: 4px; padding: 8px 10px;
+  background: rgba(7,12,23,0.95); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border); overflow-x: auto;
+}
+.tab-btn {
+  flex: 1 0 auto; border: 1px solid var(--border); background: var(--surface);
+  color: var(--muted); padding: 7px 10px; border-radius: 8px;
+  font-size: 11.5px; font-weight: 700; cursor: pointer; text-align: center;
+}
+.tab-btn.active { background: var(--cyan-soft); border-color: var(--cyan); color: #ecfeff; }
+.wrap { padding: 12px; max-width: 1080px; margin: 0 auto; }
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+.panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 12px; margin-bottom: 12px; overflow-x: auto;
+}
+.panel-hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.panel h2 {
+  margin: 0; font-size: 12.5px; font-weight: 800; color: #cbd5e1;
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.seg {
+  display: inline-flex; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; padding: 2px; gap: 2px;
+}
+.seg button {
+  border: none; background: transparent; color: var(--muted);
+  font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer;
+}
+.seg button.active { background: var(--surface2); color: var(--cyan); }
+.legend {
+  display: flex; gap: 14px; font-size: 11px; color: var(--muted); margin-bottom: 8px; flex-wrap: wrap;
+}
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 10px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 10px; }
+.card {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 11px;
+}
+.card h3 {
+  margin: 0 0 8px 0; font-size: 12.5px; font-weight: 800;
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+}
+.qtag {
+  font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+  background: rgba(56,189,248,0.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.3);
+}
+.big-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
+.big-box {
+  background: rgba(7,12,23,0.65); border: 1px solid var(--border); border-radius: 8px; padding: 8px 9px;
+}
+.big-box .bv { font-size: 17px; font-weight: 800; }
+.big-box .bl { font-size: 10px; color: var(--muted); }
+.ctrl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.ctrl { background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
+.ctrl label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 5px; font-weight: 700; }
+.ctrl select, .ctrl input[type=range] { width: 100%; accent-color: var(--cyan); }
+.ctrl select {
+  background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+  border-radius: 6px; padding: 5px 7px; font-size: 12px; font-weight: 600;
+}
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { padding: 7.5px 7px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+th { color: var(--muted); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover { background: rgba(255,255,255,0.035); }
+.pill {
+  display: inline-block; padding: 2px 7px; border-radius: 999px;
+  font-size: 10px; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap;
+}
+.pill-mm { background: var(--cyan-soft); color: #67e8f9; border: 1px solid rgba(34,211,238,0.35); }
+.pill-cm { background: var(--amber-soft); color: #fcd34d; border: 1px solid rgba(245,158,11,0.35); }
+.pill-ok { background: var(--green-soft); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
+.pill-fail { background: var(--red-soft); color: #fda4af; border: 1px solid rgba(244,63,94,0.35); }
+.pill-tie { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+.num { font-variant-numeric: tabular-nums; }
+.detail-box {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
+  padding: 10px; margin-top: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px; white-space: pre-wrap; word-break: break-word; color: #cbd5e1;
+  max-height: 280px; overflow: auto;
+}
+.hgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.hstat { background: rgba(7,12,23,0.6); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }
+.hstat .hv { font-size: 13.5px; font-weight: 800; }
+.hstat .hl { font-size: 10px; color: var(--muted); }
+.bar-row { margin-bottom: 11px; }
+.bar-lbl { display: flex; justify-content: space-between; align-items: baseline; font-size: 11.5px; margin-bottom: 4px; gap: 6px; }
+.bar-name { font-weight: 700; color: #e2e8f0; }
+.bar-track {
+  background: #0a101d; border-radius: 6px; height: 17px; margin-bottom: 3px;
+  position: relative; overflow: hidden; border: 1px solid #1e2c44;
+}
+.bar-fill { height: 100%; border-radius: 5px; min-width: 3px; transition: width 0.25s ease; }
+.bar-val {
+  position: absolute; right: 6px; top: 0; line-height: 16px;
+  font-size: 10px; font-weight: 700; color: #f8fafc; text-shadow: 0 1px 2px #000;
+}
+.empty { color: var(--muted); font-size: 12px; padding: 14px 0; text-align: center; }
+svg { max-width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<div style="background:#0c1322;border-bottom:1px solid #1e2d4a;padding:8px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;font-family:system-ui,-apple-system,sans-serif;font-size:12px;color:#94a3b8">
+  <div><strong style="color:#e2e8f0">madbench</strong> · Latest Benchmark (Linode <code>g6-dedicated-2</code> · 2 Dedicated vCPU / 4 GB RAM · $36/mo)</div>
+  <div style="display:flex;gap:14px;flex-wrap:wrap">
+    <a href="https://github.com/omidz4t/madbench" style="color:#38bdf8;text-decoration:none;font-weight:600">GitHub Repo</a>
+    <a href="https://github.com/omidz4t/madbench/blob/main/docs/benchmarking-plan.md" style="color:#cbd5e1;text-decoration:none">Methodology</a>
+    <a href="madbench-report.xdc" download style="color:#34d399;text-decoration:none;font-weight:600">Download WebXDC (.xdc)</a>
+    <a href="summary.json" style="color:#cbd5e1;text-decoration:none">Raw JSON</a>
+  </div>
+</div>
+<div class="header">
+  <div class="brand">
+    <h1>madbench Analytics &amp; Capacity Report</h1>
+    <span class="meta-pill" id="metaPill"></span>
+  </div>
+  <div class="banner" id="winnerBanner"></div>
+  <div class="kpi-strip" id="kpiStrip"></div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="exec">Q1-Q3 Model</button>
+  <button class="tab-btn" data-tab="scorecard">Scorecard</button>
+  <button class="tab-btn" data-tab="latency">Latency</button>
+  <button class="tab-btn" data-tab="throughput">Scaling</button>
+  <button class="tab-btn" data-tab="telemetry">Resources</button>
+</div>
+
+<div class="wrap">
+  <!-- TAB 1: EXECUTIVE Q1-Q3 + INTERACTIVE SIMULATOR -->
+  <section id="tab-exec" class="tab-pane active">
+    <div class="panel">
+      <div class="panel-hdr">
+        <h2>Interactive VPS &amp; Natural Conversation Simulator</h2>
+        <span class="meta-pill">Adjust workload live</span>
+      </div>
+      <div class="ctrl-grid">
+        <div class="ctrl">
+          <label><span>Selected VPS Plan</span><span id="vpsPriceLbl"></span></label>
+          <select id="vpsSelect"></select>
+        </div>
+        <div class="ctrl">
+          <label><span>Msgs / User / Hour</span><span id="msgHrLbl" class="num">12/hr</span></label>
+          <input id="msgHrSlider" type="range" min="4" max="60" step="2" value="12">
+        </div>
+        <div class="ctrl">
+          <label><span>Avg Group Fan-Out</span><span id="fanoutLbl" class="num">1.6x</span></label>
+          <input id="fanoutSlider" type="range" min="1.0" max="4.0" step="0.2" value="1.6">
+        </div>
+      </div>
+      <div id="execAnswers" class="grid3"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hdr">
+        <h2>Q2: 4-Constraint Capacity Ceilings (RAM vs Throughput vs CPU vs FDs)</h2>
+        <span class="meta-pill">Lowest bar = binding bottleneck</span>
+      </div>
+      <div id="bottleneckChart" class="grid2"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hdr">
+        <h2>Q3: Infrastructure Cost Breakdown (Monthly &amp; Annual)</h2>
+      </div>
+      <div id="costTable"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: SCORECARD -->
+  <section id="tab-scorecard" class="tab-pane">
+    <div class="panel">
+      <div class="panel-hdr">
+        <h2>Head-to-Head Benchmark Scorecard</h2>
+        <span class="meta-pill">Tap any row to inspect percentiles &amp; JSON</span>
+      </div>
+      <div id="scorecardTable"></div>
+      <div id="rowDetail" style="display:none"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: LATENCY -->
+  <section id="tab-latency" class="tab-pane">
+    <div class="panel">
+      <div class="panel-hdr">
+        <h2>Latency &amp; Tail Health (ms — lower is faster)</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <div class="seg" id="latModeSeg">
+            <button class="active" data-mode="p50">p50</button>
+            <button data-mode="p95">p95</button>
+            <button data-mode="p99">p99</button>
+            <button data-mode="whisker">Range</button>
+          </div>
+          <div class="seg" id="latScaleSeg">
+            <button class="active" data-scale="linear">Linear</button>
+            <button data-scale="log">Log</button>
+          </div>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--cyan)"></i>Madmail</span>
+        <span><i class="dot" style="background:var(--amber)"></i>Chatmail Relay</span>
+        <span><i class="dot" style="background:var(--red)"></i>500ms SLO threshold</span>
+      </div>
+      <div id="latencyChart"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: THROUGHPUT & SCALING CURVES -->
+  <section id="tab-throughput" class="tab-pane">
+    <div class="panel">
+      <div class="panel-hdr">
+        <h2>Q1: Multi-Client Fair Throughput Scaling Curve (10w → 75w, &le;8/sender)</h2>
+        <span class="meta-pill">Zero per-user RL penalty for cmdeploy</span>
+      </div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--cyan)"></i>Madmail</span>
+        <span><i class="dot" style="background:var(--amber)"></i>Chatmail Relay</span>
+      </div>
+      <div id="scalingCurves" class="grid2"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr">
+        <h2>All Throughput Benchmarks (higher is faster)</h2>
+        <div class="seg" id="tpScaleSeg">
+          <button class="active" data-scale="linear">Linear</button>
+          <button data-scale="log">Log</button>
+        </div>
+      </div>
+      <div id="throughputChart"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: RESOURCES & HYGIENE -->
+  <section id="tab-telemetry" class="tab-pane">
+    <div class="panel">
+      <div class="panel-hdr">
+        <h2>1 Hz Dual-Overlay Telemetry (CPU%, Stack RSS MB, Load1, Disk Write MB/s)</h2>
+      </div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--cyan)"></i>Madmail</span>
+        <span><i class="dot" style="background:var(--amber)"></i>Chatmail Relay</span>
+      </div>
+      <div id="overlayCharts" class="grid2"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr">
+        <h2>Section 11 Full-Stack Memory, Process &amp; Leak Audit</h2>
+      </div>
+      <div id="hygieneCards" class="grid2"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const DATA = {"run_names":["20261206T204018Z_suite_lan"],"profile":"lan","results":[{"run":"20261206T204018Z_suite_lan","scenario":"provision-bench","label":"01 Provision (60 accts)","role":"madmail","domain":"madmail.bench.example","ok":true,"duration_sec":0.874,"error":"","lat":{"min":2.4,"p50":2.75,"p95":3.24,"p99":6.84,"max":110.09},"score":{"text":"2.8 ms p50 (214.3/s)","val":2.75,"dir":"lower","ok":true},"throughput":[["01 Provision",214.29,"acct/s"]],"metrics":{"test":"provision","domain":"madmail.bench.example","created":60,"errors":0,"elapsed_s":0.28,"latency":{"count":60,"min_ms":2.4,"avg_ms":4.66,"p50_ms":2.75,"p95_ms":3.24,"p99_ms":6.84,"p999_ms":110.09,"max_ms":110.09},"accounts_per_s":214.29,"provision_latency_ms":{"count":60,"min_ms":2.4,"avg_ms":4.66,"p50_ms":2.75,"p95_ms":3.24,"p99_ms":6.84,"p999_ms":110.09,"max_ms":110.09}}},{"run":"20261206T204018Z_suite_lan","scenario":"ping","label":"02 Protocol E2E Ping","role":"madmail","domain":"madmail.bench.example","ok":true,"duration_sec":3.688,"error":"","lat":{"min":3.64,"p50":3.74,"p95":4.74,"p99":4.74,"max":4.74},"score":{"text":"3.74 / 4.74 ms","val":3.74,"dir":"lower","ok":true},"throughput":[],"metrics":{"test":"ping","domain":"madmail.bench.example","count":5,"wire_size_bytes":1793,"smtp_submit_ms":{"count":5,"min_ms":2.56,"avg_ms":3.04,"p50_ms":3,"p95_ms":3.71,"p99_ms":3.71,"p999_ms":3.71,"max_ms":3.71},"delivery_to_idle_ms":{"count":5,"min_ms":0.11,"avg_ms":0.43,"p50_ms":0.51,"p95_ms":0.62,"p99_ms":0.62,"p999_ms":0.62,"max_ms":0.62},"imap_fetch_ms":{"count":5,"min_ms":0.4,"avg_ms":0.47,"p50_ms":0.43,"p95_ms":0.58,"p99_ms":0.58,"p999_ms":0.58,"max_ms":0.58},"total_e2e_ms":{"count":5,"min_ms":3.64,"avg_ms":3.94,"p50_ms":3.74,"p95_ms":4.74,"p99_ms":4.74,"p999_ms":4.74,"max_ms":4.74}}},{"run":"20261206T204018Z_suite_lan","scenario":"idle-scale","label":"03 IDLE Scale (500 conns)","role":"madmail","domain":"madmail.bench.example","ok":true,"duration_sec":18.217,"error":"","lat":{"min":15.12,"p50":47.57,"p95":107.17,"p99":128.04,"max":133.33},"score":{"text":"500 conns (47.6 ms hs)","val":47.57,"dir":"lower","ok":true},"throughput":[],"metrics":{"test":"idle-scale","domain":"madmail.bench.example","src_cidr":"10.100.128.0/17","max_connected":500,"steps":[{"target_connections":100,"connected":100,"failed":0,"hold_sec":5,"handshake_ms":{"count":100,"min_ms":32.8,"avg_ms":116.95,"p50_ms":141.69,"p95_ms":172.45,"p99_ms":175.85,"p999_ms":185.57,"max_ms":185.57}},{"target_connections":250,"connected":250,"failed":0,"hold_sec":5,"handshake_ms":{"count":250,"min_ms":18.16,"avg_ms":76.36,"p50_ms":63.66,"p95_ms":137.42,"p99_ms":165.94,"p999_ms":167.24,"max_ms":167.24}},{"target_connections":500,"connected":500,"failed":0,"hold_sec":5,"handshake_ms":{"count":500,"min_ms":15.12,"avg_ms":52.3,"p50_ms":47.57,"p95_ms":107.17,"p99_ms":128.04,"p999_ms":133.33,"max_ms":133.33}}]}},{"run":"20261206T204018Z_suite_lan","scenario":"stress-10w","label":"04a Stress 10w (Fair <=8/acc)","role":"madmail","domain":"madmail.bench.example","ok":true,"duration_sec":21.306,"error":"","lat":{"min":3.66,"p50":11.93,"p95":19.85,"p99":21.55,"max":22.84},"score":{"text":"464.9/s (200 ok, 0 err)","val":464.87,"dir":"higher","ok":true},"throughput":[["04a Stress 10w",464.87,"msg/s"]],"metrics":{"test":"stress","domain":"madmail.bench.example","workers":10,"account_pairs":25,"target_messages":200,"sent_messages":200,"delivered":200,"send_errors":0,"rate_limited":0,"duration_sec":0.43,"throughput_e2e_per_s":464.87,"total_e2e_ms":{"count":200,"min_ms":3.66,"avg_ms":11.78,"p50_ms":11.93,"p95_ms":19.85,"p99_ms":21.55,"p999_ms":22.84,"max_ms":22.84}}},{"run":"20261206T204018Z_suite_lan","scenario":"stress-30w","label":"04b Stress 30w (Fair <=8/acc)","role":"madmail","domain":"madmail.bench.example","ok":true,"duration_sec":43.367,"error":"","lat":{"min":3.02,"p50":38.83,"p95":59.75,"p99":69.81,"max":82.3},"score":{"text":"824.9/s (480 ok, 0 err)","val":824.86,"dir":"higher","ok":true},"throughput":[["04b Stress 30w",824.86,"msg/s"]],"metrics":{"test":"stress","domain":"madmail.bench.example","workers":30,"account_pairs":60,"target_messages":480,"sent_messages":480,"delivered":480,"send_errors":0,"rate_limited":0,"duration_sec":0.58,"throughput_e2e_per_s":824.86,"total_e2e_ms":{"count":480,"min_ms":3.02,"avg_ms":38.71,"p50_ms":38.83,"p95_ms":59.75,"p99_ms":69.81,"p999_ms":82.3,"max_ms":82.3}}},{"run":"20261206T204018Z_suite_lan","scenario":"max-throughput","label":"04e Max Fair Throughput (10w-75w)","role":"madmail","domain":"madmail.bench.example","ok":true,"duration_sec":118.667,"error":"","lat":{"min":15.1,"p50":121.11,"p95":250.06,"p99":288.5,"max":330.79},"score":{"text":"Peak 809.4/s | SLO 809.4/s (0 RL)","val":809.43,"dir":"higher","ok":true},"throughput":[["04e Peak Fair E2E",809.43,"msg/s"],["04e SLO Max (<500ms)",809.43,"msg/s"]],"metrics":{"test":"max-throughput","domain":"madmail.bench.example","msgs_per_sender":8,"total_delivered":1280,"total_rate_limited":0,"peak_e2e_per_s":809.43,"slo_max_e2e_per_s":809.43,"waves":[{"workers":10,"target_messages":80,"sent_messages":80,"delivered":80,"delivery_ratio":1,"send_errors":0,"rate_limited":0,"duration_sec":0.17,"throughput_e2e_per_s":477.48,"total_e2e_ms":{"count":80,"min_ms":7.47,"avg_ms":13.72,"p50_ms":13.47,"p95_ms":19.28,"p99_ms":19.54,"p999_ms":22.1,"max_ms":22.1}},{"workers":25,"target_messages":200,"sent_messages":200,"delivered":200,"delivery_ratio":1,"send_errors":0,"rate_limited":0,"duration_sec":0.52,"throughput_e2e_per_s":386.38,"total_e2e_ms":{"count":200,"min_ms":14.13,"avg_ms":46.74,"p50_ms":40.19,"p95_ms":81.48,"p99_ms":252.87,"p999_ms":257.37,"max_ms":257.37}},{"workers":50,"target_messages":400,"sent_messages":400,"delivered":400,"delivery_ratio":1,"send_errors":0,"rate_limited":0,"duration_sec":0.54,"throughput_e2e_per_s":743.06,"total_e2e_ms":{"count":400,"min_ms":19.86,"avg_ms":76.74,"p50_ms":75.05,"p95_ms":116.88,"p99_ms":129.73,"p999_ms":149.17,"max_ms":149.17}},{"workers":75,"target_messages":600,"sent_messages":600,"delivered":600,"delivery_ratio":1,"send_errors":0,"rate_limited":0,"duration_sec":0.74,"throughput_e2e_per_s":809.43,"total_e2e_ms":{"count":600,"min_ms":15.1,"avg_ms":134.03,"p50_ms":121.11,"p95_ms":250.06,"p99_ms":288.5,"p999_ms":326.04,"max_ms":330.79}}]}},{"run":"20261206T204018Z_suite_lan","scenario":"single-sender-burst","label":"04d Single-Sender Burst","role":"madmail","domain":"madmail.bench.example","ok":true,"duration_sec":16.723,"error":"","lat":{"min":1.69,"p50":2.68,"p95":5.53,"p99":16.62,"max":294.67},"score":{"text":"15,960 msgs (1060.4/s, FLAT)","val":1060.39,"dir":"higher","ok":true},"throughput":[["04d Single Burst",1060.39,"msg/s"]],"metrics":{"test":"single-sender-burst","domain":"madmail.bench.example","workers":4,"duration_sec":15.05,"sent_messages":15960,"send_errors":0,"rate_limited":0,"throughput_msg_per_s":1060.39,"smtp_submit_ms":{"count":15960,"min_ms":1.69,"avg_ms":3.77,"p50_ms":2.68,"p95_ms":5.53,"p99_ms":16.62,"p999_ms":160.67,"max_ms":294.67}}},{"run":"20261206T204018Z_suite_lan","scenario":"realistic-chat","label":"05 Realistic Chat (Poisson)","role":"madmail","domain":"madmail.bench.example","ok":true,"duration_sec":29.112,"error":"","lat":{"min":5.91,"p50":9.14,"p95":10.78,"p99":12.68,"max":13.14},"score":{"text":"9.1 / 10.8 ms (121/121)","val":9.14,"dir":"lower","ok":true},"throughput":[["05 Realistic Chat",8.01,"deliv/s"]],"metrics":{"test":"chat-swarm","mode":"realistic","domain":"madmail.bench.example","users":20,"target_rate_rps":4,"achieved_rps":8.01,"duration_sec":15.1,"sent_messages":61,"expected_deliveries":121,"delivered_deliveries":121,"send_errors":0,"delivery_ratio":1,"smtp_submit_ms":{"count":61,"min_ms":4.57,"avg_ms":5.83,"p50_ms":5.7,"p95_ms":7.02,"p99_ms":8.06,"p999_ms":8.58,"max_ms":8.58},"total_e2e_ms":{"count":121,"min_ms":5.91,"avg_ms":8.93,"p50_ms":9.14,"p95_ms":10.78,"p99_ms":12.68,"p999_ms":13.14,"max_ms":13.14},"group_first_ms":{"count":20,"min_ms":7.96,"avg_ms":9.32,"p50_ms":9.3,"p95_ms":10.6,"p99_ms":12.32,"p999_ms":12.32,"max_ms":12.32},"group_last_ms":{"count":20,"min_ms":8.16,"avg_ms":9.77,"p50_ms":9.68,"p95_ms":10.78,"p99_ms":13.14,"p999_ms":13.14,"max_ms":13.14},"group_skew_ms":{"count":20,"min_ms":0.11,"avg_ms":0.44,"p50_ms":0.35,"p95_ms":0.97,"p99_ms":1.13,"p999_ms":1.13,"max_ms":1.13},"by_class":{"1to1_media":{"sent":7,"delivered":7,"total_e2e_ms":{"count":7,"min_ms":10.42,"avg_ms":10.68,"p50_ms":10.57,"p95_ms":11.14,"p99_ms":11.14,"p999_ms":11.14,"max_ms":11.14},"group_skew_ms":{"count":0,"min_ms":0,"avg_ms":0,"p50_ms":0,"p95_ms":0,"p99_ms":0,"p999_ms":0,"max_ms":0}},"1to1_text":{"sent":34,"delivered":34,"total_e2e_ms":{"count":34,"min_ms":5.91,"avg_ms":7.16,"p50_ms":7.06,"p95_ms":8.01,"p99_ms":10.59,"p999_ms":10.59,"max_ms":10.59},"group_skew_ms":{"count":0,"min_ms":0,"avg_ms":0,"p50_ms":0,"p95_ms":0,"p99_ms":0,"p999_ms":0,"max_ms":0}},"group_chat":{"sent":20,"delivered":80,"total_e2e_ms":{"count":80,"min_ms":7.96,"avg_ms":9.52,"p50_ms":9.39,"p95_ms":10.78,"p99_ms":12.68,"p999_ms":13.14,"max_ms":13.14},"group_skew_ms":{"count":20,"min_ms":0.11,"avg_ms":0.44,"p50_ms":0.35,"p95_ms":0.97,"p99_ms":1.13,"p999_ms":1.13,"max_ms":1.13}}}}},{"run":"20261206T204018Z_suite_lan","scenario":"fan-in","label":"06a/b 1k Fan-In + IMAP Delete","role":"madmail","domain":"madmail.bench.example","ok":true,"duration_sec":2.519,"error":"","lat":{"min":2.03,"p50":15.8,"p95":104.11,"p99":218.71,"max":224.88},"score":{"text":"Send 1238/s | Fetch 4149/s (0.0s drain, 0 left)","val":1238.27,"dir":"higher","ok":true},"throughput":[["06a 1k Fan-In Send",1238.27,"msg/s"],["06b 1k IMAP Fetch",4148.86,"msg/s"]],"metrics":{"test":"fan-in","domain":"madmail.bench.example","senders":125,"target_messages":1000,"sent_messages":1000,"send_errors":0,"send_duration_sec":0.81,"send_rate_per_s":1238.27,"drain_sec":0.01,"inbox_before_fetch":1000,"fetched":1000,"remaining_leaked":0,"retrieve_sec":0.24,"retrieve_rate_per_s":4148.86,"smtp_submit_ms":{"count":1000,"min_ms":2.03,"avg_ms":28.04,"p50_ms":15.8,"p95_ms":104.11,"p99_ms":218.71,"p999_ms":222.85,"max_ms":224.88}}},{"run":"20261206T204018Z_suite_lan","scenario":"ramp-load","label":"07 Ramp-Load Open-Loop","role":"madmail","domain":"madmail.bench.example","ok":true,"duration_sec":91.402,"error":"","lat":{"min":6.78,"p50":6.78,"p95":8.05,"p99":9.42,"max":9.42},"score":{"text":"Peak 26.2 rps (6.8 ms p50)","val":26.23,"dir":"higher","ok":true},"throughput":[["07 Ramp-Load Peak",26.23,"rps"]],"metrics":{"start_rps":5,"max_rps":25,"step_sec":8,"users":30,"peak_achieved_rps":26.23,"stages":[{"target_rps":5,"achieved_rps":5.53,"sent":46,"received":46,"expected":46,"send_errors":0,"p50_ms":7.26,"p95_ms":8.27,"p99_ms":8.52,"ok":true},{"target_rps":15,"achieved_rps":13.99,"sent":112,"received":112,"expected":112,"send_errors":0,"p50_ms":7.22,"p95_ms":8.87,"p99_ms":9.75,"ok":true},{"target_rps":25,"achieved_rps":26.23,"sent":212,"received":212,"expected":212,"send_errors":0,"p50_ms":6.78,"p95_ms":8.05,"p99_ms":9.42,"ok":true}]}},{"run":"20261206T204018Z_suite_lan","scenario":"group-media-storm","label":"[G1] Group Media Storm","role":"madmail","domain":"madmail.bench.example","ok":true,"duration_sec":17.414,"error":"","lat":{"min":7.27,"p50":127.86,"p95":131.25,"p99":131.39,"max":131.39},"score":{"text":"127.9 ms p50 (skew 20.9 ms)","val":127.86,"dir":"lower","ok":true},"throughput":[],"metrics":{"test":"chat-swarm","mode":"group-media","domain":"madmail.bench.example","users":20,"target_rate_rps":4,"achieved_rps":38.17,"duration_sec":0.6,"sent_messages":5,"expected_deliveries":23,"delivered_deliveries":23,"send_errors":0,"delivery_ratio":1,"smtp_submit_ms":{"count":5,"min_ms":5.71,"avg_ms":11.72,"p50_ms":8.29,"p95_ms":23.83,"p99_ms":23.83,"p999_ms":23.83,"max_ms":23.83},"total_e2e_ms":{"count":23,"min_ms":7.27,"avg_ms":107.03,"p50_ms":127.86,"p95_ms":131.25,"p99_ms":131.39,"p999_ms":131.39,"max_ms":131.39},"group_first_ms":{"count":1,"min_ms":110.48,"avg_ms":110.48,"p50_ms":110.48,"p95_ms":110.48,"p99_ms":110.48,"p999_ms":110.48,"max_ms":110.48},"group_last_ms":{"count":1,"min_ms":131.39,"avg_ms":131.39,"p50_ms":131.39,"p95_ms":131.39,"p99_ms":131.39,"p999_ms":131.39,"max_ms":131.39},"group_skew_ms":{"count":1,"min_ms":20.91,"avg_ms":20.91,"p50_ms":20.91,"p95_ms":20.91,"p99_ms":20.91,"p999_ms":20.91,"max_ms":20.91},"by_class":{"bg_1to1_text":{"sent":4,"delivered":4,"total_e2e_ms":{"count":4,"min_ms":7.27,"avg_ms":10.32,"p50_ms":10.47,"p95_ms":15.84,"p99_ms":15.84,"p999_ms":15.84,"max_ms":15.84},"group_skew_ms":{"count":0,"min_ms":0,"avg_ms":0,"p50_ms":0,"p95_ms":0,"p99_ms":0,"p999_ms":0,"max_ms":0}},"group_media":{"sent":1,"delivered":19,"total_e2e_ms":{"count":19,"min_ms":110.48,"avg_ms":127.39,"p50_ms":128.13,"p95_ms":131.25,"p99_ms":131.39,"p999_ms":131.39,"max_ms":131.39},"group_skew_ms":{"count":1,"min_ms":20.91,"avg_ms":20.91,"p50_ms":20.91,"p95_ms":20.91,"p99_ms":20.91,"p999_ms":20.91,"max_ms":20.91}}}}},{"run":"20261206T204018Z_suite_lan","scenario":"group-reply-cascade","label":"[G2] Group Reply Cascade","role":"madmail","domain":"madmail.bench.example","ok":true,"duration_sec":15.173,"error":"","lat":{"min":29.41,"p50":68.91,"p95":89.87,"p99":90.14,"max":90.43},"score":{"text":"68.9 ms p50 (skew 18.8 ms)","val":68.91,"dir":"lower","ok":true},"throughput":[],"metrics":{"test":"chat-swarm","mode":"group-cascade","domain":"madmail.bench.example","users":20,"target_rate_rps":4,"achieved_rps":1342.94,"duration_sec":0.08,"sent_messages":6,"expected_deliveries":114,"delivered_deliveries":114,"send_errors":0,"delivery_ratio":1,"smtp_submit_ms":{"count":6,"min_ms":19.16,"avg_ms":35.56,"p50_ms":39.23,"p95_ms":55.61,"p99_ms":55.61,"p999_ms":55.61,"max_ms":55.61},"total_e2e_ms":{"count":114,"min_ms":29.41,"avg_ms":60.38,"p50_ms":68.91,"p95_ms":89.87,"p99_ms":90.14,"p999_ms":90.43,"max_ms":90.43},"group_first_ms":{"count":6,"min_ms":29.41,"avg_ms":50.88,"p50_ms":68.91,"p95_ms":69.18,"p99_ms":69.18,"p999_ms":69.18,"max_ms":69.18},"group_last_ms":{"count":6,"min_ms":40.71,"avg_ms":67.46,"p50_ms":78.39,"p95_ms":90.43,"p99_ms":90.43,"p999_ms":90.43,"max_ms":90.43},"group_skew_ms":{"count":6,"min_ms":9.48,"avg_ms":16.58,"p50_ms":18.76,"p95_ms":21.25,"p99_ms":21.25,"p999_ms":21.25,"max_ms":21.25},"by_class":{"group_cascade":{"sent":6,"delivered":114,"total_e2e_ms":{"count":114,"min_ms":29.41,"avg_ms":60.38,"p50_ms":68.91,"p95_ms":89.87,"p99_ms":90.14,"p999_ms":90.43,"max_ms":90.43},"group_skew_ms":{"count":6,"min_ms":9.48,"avg_ms":16.58,"p50_ms":18.76,"p95_ms":21.25,"p99_ms":21.25,"p999_ms":21.25,"max_ms":21.25}}}}},{"run":"20261206T204018Z_suite_lan","scenario":"group-federated","label":"[G3] Group Federated","role":"madmail","domain":"madmail.bench.example","ok":true,"duration_sec":9.188,"error":"","lat":{"min":0.0,"p50":0.0,"p95":0.0,"p99":0.0,"max":0.0},"score":{"text":"2 fetched (9.19s)","val":9.188,"dir":"lower","ok":true},"throughput":[],"metrics":{"local_members":10,"remote_members":10,"remote_fail_pct":0.0,"sent":2,"sample_local_fetched":2}},{"run":"20261206T204018Z_suite_lan","scenario":"group-rcpt-limit","label":"[G4] Group RCPT Limit","role":"madmail","domain":"madmail.bench.example","ok":true,"duration_sec":127.467,"error":"","lat":{"min":0.0,"p50":0.0,"p95":0.0,"p99":0.0,"max":0.0},"score":{"text":"Max 100 RCPT (41015 ms med)","val":958984.96,"dir":"higher","ok":true},"throughput":[],"metrics":{"sizes_tested":[15,50,100],"test_over_quota":false,"max_accepted_rcpt":100,"median_tx_ms":41015.04,"probes":[{"rcpt_count":15,"accepted":true,"sent":1,"sample_fetched":1,"elapsed_ms":13151.92},{"rcpt_count":50,"accepted":true,"sent":1,"sample_fetched":1,"elapsed_ms":41015.04},{"rcpt_count":100,"accepted":true,"sent":1,"sample_fetched":1,"elapsed_ms":73299.66}]}},{"run":"20261206T204018Z_suite_lan","scenario":"soak","label":"08 Stability Soak","role":"madmail","domain":"madmail.bench.example","ok":true,"duration_sec":31.007,"error":"","lat":{"min":4.03,"p50":4.03,"p95":6.33,"p99":6.33,"max":6.33},"score":{"text":"4.0 / 6.3 ms (60/60)","val":4.03,"dir":"lower","ok":true},"throughput":[],"metrics":{"duration_sec":30.0,"workers":2,"target_rate_rps":2.0,"achieved_rps":1.94,"attempted":60,"succeeded":60,"failed":0,"p50_median_ms":4.03,"p95_max_ms":6.33}},{"run":"20261206T204018Z_suite_lan","scenario":"provision-bench","label":"01 Provision (60 accts)","role":"chatmail","domain":"chatmail.bench.example","ok":true,"duration_sec":5.425,"error":"","lat":{"min":76.01,"p50":77.11,"p95":82.87,"p99":96.57,"max":101.55},"score":{"text":"77.1 ms p50 (12.7/s)","val":77.11,"dir":"lower","ok":true},"throughput":[["01 Provision",12.74,"acct/s"]],"metrics":{"test":"provision","domain":"chatmail.bench.example","created":60,"errors":0,"elapsed_s":4.71,"latency":{"count":60,"min_ms":76.01,"avg_ms":78.45,"p50_ms":77.11,"p95_ms":82.87,"p99_ms":96.57,"p999_ms":101.55,"max_ms":101.55},"accounts_per_s":12.74,"provision_latency_ms":{"count":60,"min_ms":76.01,"avg_ms":78.45,"p50_ms":77.11,"p95_ms":82.87,"p99_ms":96.57,"p999_ms":101.55,"max_ms":101.55}}},{"run":"20261206T204018Z_suite_lan","scenario":"ping","label":"02 Protocol E2E Ping","role":"chatmail","domain":"chatmail.bench.example","ok":true,"duration_sec":3.894,"error":"","lat":{"min":15.58,"p50":69.7,"p95":73.94,"p99":73.94,"max":73.94},"score":{"text":"69.70 / 73.94 ms","val":69.7,"dir":"lower","ok":true},"throughput":[],"metrics":{"test":"ping","domain":"chatmail.bench.example","count":5,"wire_size_bytes":1798,"smtp_submit_ms":{"count":5,"min_ms":10.13,"avg_ms":41.85,"p50_ms":49.81,"p95_ms":53.68,"p99_ms":53.68,"p999_ms":53.68,"max_ms":53.68},"delivery_to_idle_ms":{"count":5,"min_ms":3.25,"avg_ms":14.46,"p50_ms":18.56,"p95_ms":28.05,"p99_ms":28.05,"p999_ms":28.05,"max_ms":28.05},"imap_fetch_ms":{"count":5,"min_ms":1.15,"avg_ms":1.51,"p50_ms":1.33,"p95_ms":2.2,"p99_ms":2.2,"p999_ms":2.2,"max_ms":2.2},"total_e2e_ms":{"count":5,"min_ms":15.58,"avg_ms":57.81,"p50_ms":69.7,"p95_ms":73.94,"p99_ms":73.94,"p999_ms":73.94,"max_ms":73.94}}},{"run":"20261206T204018Z_suite_lan","scenario":"idle-scale","label":"03 IDLE Scale (500 conns)","role":"chatmail","domain":"chatmail.bench.example","ok":true,"duration_sec":82.775,"error":"","lat":{"min":171.12,"p50":658.04,"p95":5719.8,"p99":6332.88,"max":6771.42},"score":{"text":"500 conns (658.0 ms hs)","val":658.04,"dir":"lower","ok":true},"throughput":[],"metrics":{"test":"idle-scale","domain":"chatmail.bench.example","src_cidr":"10.100.128.0/17","max_connected":500,"steps":[{"target_connections":100,"connected":100,"failed":0,"hold_sec":5,"handshake_ms":{"count":100,"min_ms":264.97,"avg_ms":820.87,"p50_ms":580.16,"p95_ms":2082.31,"p99_ms":2124.08,"p999_ms":2134.24,"max_ms":2134.24}},{"target_connections":250,"connected":250,"failed":0,"hold_sec":5,"handshake_ms":{"count":250,"min_ms":173.62,"avg_ms":1489.5,"p50_ms":1298.92,"p95_ms":3135.38,"p99_ms":3914.51,"p999_ms":4321.07,"max_ms":4321.07}},{"target_connections":500,"connected":500,"failed":0,"hold_sec":5,"handshake_ms":{"count":500,"min_ms":171.12,"avg_ms":2075.9,"p50_ms":658.04,"p95_ms":5719.8,"p99_ms":6332.88,"p999_ms":6771.42,"max_ms":6771.42}}]}},{"run":"20261206T204018Z_suite_lan","scenario":"stress-10w","label":"04a Stress 10w (Fair <=8/acc)","role":"chatmail","domain":"chatmail.bench.example","ok":true,"duration_sec":28.318,"error":"","lat":{"min":43.42,"p50":303.76,"p95":1177.97,"p99":1687.6,"max":1816.07},"score":{"text":"51.0/s (200 ok, 0 err)","val":50.97,"dir":"higher","ok":true},"throughput":[["04a Stress 10w",50.97,"msg/s"]],"metrics":{"test":"stress","domain":"chatmail.bench.example","workers":10,"account_pairs":25,"target_messages":200,"sent_messages":200,"delivered":200,"send_errors":0,"rate_limited":0,"duration_sec":3.92,"throughput_e2e_per_s":50.97,"total_e2e_ms":{"count":200,"min_ms":43.42,"avg_ms":439.07,"p50_ms":303.76,"p95_ms":1177.97,"p99_ms":1687.6,"p999_ms":1816.07,"max_ms":1816.07}}},{"run":"20261206T204018Z_suite_lan","scenario":"stress-30w","label":"04b Stress 30w (Fair <=8/acc)","role":"chatmail","domain":"chatmail.bench.example","ok":true,"duration_sec":58.256,"error":"","lat":{"min":40.84,"p50":1132.15,"p95":1442.35,"p99":1508.96,"max":1576.07},"score":{"text":"84.7/s (480 ok, 0 err)","val":84.73,"dir":"higher","ok":true},"throughput":[["04b Stress 30w",84.73,"msg/s"]],"metrics":{"test":"stress","domain":"chatmail.bench.example","workers":30,"account_pairs":60,"target_messages":480,"sent_messages":480,"delivered":480,"send_errors":0,"rate_limited":0,"duration_sec":5.67,"throughput_e2e_per_s":84.73,"total_e2e_ms":{"count":480,"min_ms":40.84,"avg_ms":1040.6,"p50_ms":1132.15,"p95_ms":1442.35,"p99_ms":1508.96,"p999_ms":1576.07,"max_ms":1576.07}}},{"run":"20261206T204018Z_suite_lan","scenario":"max-throughput","label":"04e Max Fair Throughput (10w-75w)","role":"chatmail","domain":"chatmail.bench.example","ok":true,"duration_sec":168.179,"error":"","lat":{"min":35.51,"p50":211.25,"p95":303.06,"p99":377.77,"max":403.67},"score":{"text":"Peak 85.0/s | SLO 85.0/s (0 RL)","val":84.96,"dir":"higher","ok":true},"throughput":[["04e Peak Fair E2E",84.96,"msg/s"],["04e SLO Max (<500ms)",84.96,"msg/s"]],"metrics":{"test":"max-throughput","domain":"chatmail.bench.example","msgs_per_sender":8,"total_delivered":1280,"total_rate_limited":0,"peak_e2e_per_s":84.96,"slo_max_e2e_per_s":84.96,"waves":[{"workers":10,"target_messages":80,"sent_messages":80,"delivered":80,"delivery_ratio":1,"send_errors":0,"rate_limited":0,"duration_sec":0.94,"throughput_e2e_per_s":84.96,"total_e2e_ms":{"count":80,"min_ms":35.51,"avg_ms":202.82,"p50_ms":211.25,"p95_ms":303.06,"p99_ms":377.77,"p999_ms":403.67,"max_ms":403.67}},{"workers":25,"target_messages":200,"sent_messages":200,"delivered":200,"delivery_ratio":1,"send_errors":0,"rate_limited":0,"duration_sec":2.37,"throughput_e2e_per_s":84.45,"total_e2e_ms":{"count":200,"min_ms":58.72,"avg_ms":641.62,"p50_ms":691.09,"p95_ms":939.2,"p99_ms":997.34,"p999_ms":1089.78,"max_ms":1089.78}},{"workers":50,"target_messages":400,"sent_messages":400,"delivered":400,"delivery_ratio":1,"send_errors":0,"rate_limited":0,"duration_sec":5.08,"throughput_e2e_per_s":78.69,"total_e2e_ms":{"count":400,"min_ms":64.93,"avg_ms":1854.13,"p50_ms":2028.98,"p95_ms":2532.09,"p99_ms":2642.51,"p999_ms":2692.82,"max_ms":2692.82}},{"workers":75,"target_messages":600,"sent_messages":600,"delivered":600,"delivery_ratio":1,"send_errors":0,"rate_limited":0,"duration_sec":16.13,"throughput_e2e_per_s":37.19,"total_e2e_ms":{"count":600,"min_ms":129.36,"avg_ms":6074.88,"p50_ms":6639.7,"p95_ms":8158.52,"p99_ms":9353.25,"p999_ms":10457.46,"max_ms":10811.58}}]}},{"run":"20261206T204018Z_suite_lan","scenario":"single-sender-burst","label":"04d Single-Sender Burst","role":"chatmail","domain":"chatmail.bench.example","ok":false,"duration_sec":3.646,"error":"","lat":{"min":0.0,"p50":0.0,"p95":0.0,"p99":0.0,"max":0.0},"score":{"text":"FAIL","val":null,"dir":"lower","ok":false},"throughput":[],"metrics":{"test":"single-sender-burst","domain":"chatmail.bench.example","workers":4,"duration_sec":2.05,"sent_messages":0,"send_errors":4,"rate_limited":0,"throughput_msg_per_s":0,"smtp_submit_ms":{"count":0,"min_ms":0,"avg_ms":0,"p50_ms":0,"p95_ms":0,"p99_ms":0,"p999_ms":0,"max_ms":0}}},{"run":"20261206T204018Z_suite_lan","scenario":"realistic-chat","label":"05 Realistic Chat (Poisson)","role":"chatmail","domain":"chatmail.bench.example","ok":true,"duration_sec":32.817,"error":"","lat":{"min":63.13,"p50":108.81,"p95":144.15,"p99":164.64,"max":174.36},"score":{"text":"108.8 / 144.2 ms (140/140)","val":108.81,"dir":"lower","ok":true},"throughput":[["05 Realistic Chat",9.28,"deliv/s"]],"metrics":{"test":"chat-swarm","mode":"realistic","domain":"chatmail.bench.example","users":20,"target_rate_rps":4,"achieved_rps":9.28,"duration_sec":15.08,"sent_messages":77,"expected_deliveries":140,"delivered_deliveries":140,"send_errors":0,"delivery_ratio":1,"smtp_submit_ms":{"count":77,"min_ms":56.77,"avg_ms":86.27,"p50_ms":98.75,"p95_ms":113.71,"p99_ms":118.99,"p999_ms":123.37,"max_ms":123.37},"total_e2e_ms":{"count":140,"min_ms":63.13,"avg_ms":108.55,"p50_ms":108.81,"p95_ms":144.15,"p99_ms":164.64,"p999_ms":174.36,"max_ms":174.36},"group_first_ms":{"count":21,"min_ms":70.77,"avg_ms":108.45,"p50_ms":116.04,"p95_ms":133.21,"p99_ms":133.5,"p999_ms":133.5,"max_ms":133.5},"group_last_ms":{"count":21,"min_ms":87.25,"avg_ms":124.47,"p50_ms":128.41,"p95_ms":164.64,"p99_ms":174.36,"p999_ms":174.36,"max_ms":174.36},"group_skew_ms":{"count":21,"min_ms":0.98,"avg_ms":16.01,"p50_ms":10.65,"p95_ms":37.6,"p99_ms":54.78,"p999_ms":54.78,"max_ms":54.78},"by_class":{"1to1_media":{"sent":7,"delivered":7,"total_e2e_ms":{"count":7,"min_ms":80.99,"avg_ms":104.62,"p50_ms":100.52,"p95_ms":129.4,"p99_ms":129.4,"p999_ms":129.4,"max_ms":129.4},"group_skew_ms":{"count":0,"min_ms":0,"avg_ms":0,"p50_ms":0,"p95_ms":0,"p99_ms":0,"p999_ms":0,"max_ms":0}},"1to1_text":{"sent":49,"delivered":49,"total_e2e_ms":{"count":49,"min_ms":63.13,"avg_ms":94.77,"p50_ms":104.7,"p95_ms":130.01,"p99_ms":151.05,"p999_ms":151.05,"max_ms":151.05},"group_skew_ms":{"count":0,"min_ms":0,"avg_ms":0,"p50_ms":0,"p95_ms":0,"p99_ms":0,"p999_ms":0,"max_ms":0}},"group_chat":{"sent":21,"delivered":84,"total_e2e_ms":{"count":84,"min_ms":70.77,"avg_ms":116.91,"p50_ms":125.53,"p95_ms":152.48,"p99_ms":164.64,"p999_ms":174.36,"max_ms":174.36},"group_skew_ms":{"count":21,"min_ms":0.98,"avg_ms":16.01,"p50_ms":10.65,"p95_ms":37.6,"p99_ms":54.78,"p999_ms":54.78,"max_ms":54.78}}}}},{"run":"20261206T204018Z_suite_lan","scenario":"fan-in","label":"06a/b 1k Fan-In + IMAP Delete","role":"chatmail","domain":"chatmail.bench.example","ok":true,"duration_sec":19.815,"error":"","lat":{"min":18.64,"p50":278.58,"p95":478.35,"p99":534.85,"max":628.64},"score":{"text":"Send 51/s | Fetch 3551/s (0.0s drain, 0 left)","val":50.65,"dir":"higher","ok":true},"throughput":[["06a 1k Fan-In Send",50.65,"msg/s"],["06b 1k IMAP Fetch",3550.62,"msg/s"]],"metrics":{"test":"fan-in","domain":"chatmail.bench.example","senders":125,"target_messages":1000,"sent_messages":384,"send_errors":616,"send_duration_sec":7.58,"send_rate_per_s":50.65,"drain_sec":0.03,"inbox_before_fetch":384,"fetched":384,"remaining_leaked":0,"retrieve_sec":0.11,"retrieve_rate_per_s":3550.62,"smtp_submit_ms":{"count":384,"min_ms":18.64,"avg_ms":266.93,"p50_ms":278.58,"p95_ms":478.35,"p99_ms":534.85,"p999_ms":628.64,"max_ms":628.64},"sample_errors":["SMTP error 535: Error: authentication failed: (reason unavailable)","SMTP error 535: Error: authentication failed: (reason unavailable)","SMTP error 535: Error: authentication failed: (reason unavailable)","SMTP error 535: Error: authentication failed: (reason unavailable)","SMTP error 535: Error: authentication failed: (reason unavailable)","SMTP error 535: Error: authentication failed: (reason unavailable)"]}},{"run":"20261206T204018Z_suite_lan","scenario":"ramp-load","label":"07 Ramp-Load Open-Loop","role":"chatmail","domain":"chatmail.bench.example","ok":true,"duration_sec":99.156,"error":"","lat":{"min":107.97,"p50":107.97,"p95":145.23,"p99":165.34,"max":165.34},"score":{"text":"Peak 25.3 rps (108.0 ms p50)","val":25.28,"dir":"higher","ok":true},"throughput":[["07 Ramp-Load Peak",25.28,"rps"]],"metrics":{"start_rps":5,"max_rps":25,"step_sec":8,"users":30,"peak_achieved_rps":25.28,"stages":[{"target_rps":5,"achieved_rps":5.45,"sent":48,"received":48,"expected":48,"send_errors":0,"p50_ms":105.48,"p95_ms":121.61,"p99_ms":125.9,"ok":true},{"target_rps":15,"achieved_rps":14.46,"sent":118,"received":118,"expected":118,"send_errors":0,"p50_ms":105.65,"p95_ms":126.63,"p99_ms":137.09,"ok":true},{"target_rps":25,"achieved_rps":25.28,"sent":205,"received":205,"expected":205,"send_errors":0,"p50_ms":107.97,"p95_ms":145.23,"p99_ms":165.34,"ok":true}]}},{"run":"20261206T204018Z_suite_lan","scenario":"group-media-storm","label":"[G1] Group Media Storm","role":"chatmail","domain":"chatmail.bench.example","ok":true,"duration_sec":18.043,"error":"","lat":{"min":74.55,"p50":354.42,"p95":688.07,"p99":737.85,"max":737.85},"score":{"text":"354.4 ms p50 (skew 569.1 ms)","val":354.42,"dir":"lower","ok":true},"throughput":[],"metrics":{"test":"chat-swarm","mode":"group-media","domain":"chatmail.bench.example","users":20,"target_rate_rps":4,"achieved_rps":38.25,"duration_sec":0.6,"sent_messages":5,"expected_deliveries":23,"delivered_deliveries":23,"send_errors":0,"delivery_ratio":1,"smtp_submit_ms":{"count":5,"min_ms":67.08,"avg_ms":98.09,"p50_ms":102.35,"p95_ms":114.5,"p99_ms":114.5,"p999_ms":114.5,"max_ms":114.5},"total_e2e_ms":{"count":23,"min_ms":74.55,"avg_ms":379.06,"p50_ms":354.42,"p95_ms":688.07,"p99_ms":737.85,"p999_ms":737.85,"max_ms":737.85},"group_first_ms":{"count":1,"min_ms":168.71,"avg_ms":168.71,"p50_ms":168.71,"p95_ms":168.71,"p99_ms":168.71,"p999_ms":168.71,"max_ms":168.71},"group_last_ms":{"count":1,"min_ms":737.85,"avg_ms":737.85,"p50_ms":737.85,"p95_ms":737.85,"p99_ms":737.85,"p999_ms":737.85,"max_ms":737.85},"group_skew_ms":{"count":1,"min_ms":569.14,"avg_ms":569.14,"p50_ms":569.14,"p95_ms":569.14,"p99_ms":569.14,"p999_ms":569.14,"max_ms":569.14},"by_class":{"bg_1to1_text":{"sent":4,"delivered":4,"total_e2e_ms":{"count":4,"min_ms":74.55,"avg_ms":104.67,"p50_ms":112.65,"p95_ms":120.49,"p99_ms":120.49,"p999_ms":120.49,"max_ms":120.49},"group_skew_ms":{"count":0,"min_ms":0,"avg_ms":0,"p50_ms":0,"p95_ms":0,"p99_ms":0,"p999_ms":0,"max_ms":0}},"group_media":{"sent":1,"delivered":19,"total_e2e_ms":{"count":19,"min_ms":168.71,"avg_ms":436.83,"p50_ms":439.94,"p95_ms":688.07,"p99_ms":737.85,"p999_ms":737.85,"max_ms":737.85},"group_skew_ms":{"count":1,"min_ms":569.14,"avg_ms":569.14,"p50_ms":569.14,"p95_ms":569.14,"p99_ms":569.14,"p999_ms":569.14,"max_ms":569.14}}}}},{"run":"20261206T204018Z_suite_lan","scenario":"group-reply-cascade","label":"[G2] Group Reply Cascade","role":"chatmail","domain":"chatmail.bench.example","ok":true,"duration_sec":20.058,"error":"","lat":{"min":196.7,"p50":441.26,"p95":683.2,"p99":718.11,"max":719.33},"score":{"text":"441.3 ms p50 (skew 364.0 ms)","val":441.26,"dir":"lower","ok":true},"throughput":[],"metrics":{"test":"chat-swarm","mode":"group-cascade","domain":"chatmail.bench.example","users":20,"target_rate_rps":4,"achieved_rps":528.32,"duration_sec":0.22,"sent_messages":6,"expected_deliveries":114,"delivered_deliveries":114,"send_errors":0,"delivery_ratio":1,"smtp_submit_ms":{"count":6,"min_ms":134.85,"avg_ms":156.73,"p50_ms":159.99,"p95_ms":184.7,"p99_ms":184.7,"p999_ms":184.7,"max_ms":184.7},"total_e2e_ms":{"count":114,"min_ms":196.7,"avg_ms":453.19,"p50_ms":441.26,"p95_ms":683.2,"p99_ms":718.11,"p999_ms":719.33,"max_ms":719.33},"group_first_ms":{"count":6,"min_ms":196.7,"avg_ms":282.34,"p50_ms":231.54,"p95_ms":584.37,"p99_ms":584.37,"p999_ms":584.37,"max_ms":584.37},"group_last_ms":{"count":6,"min_ms":552.25,"avg_ms":610.28,"p50_ms":608.81,"p95_ms":719.33,"p99_ms":719.33,"p999_ms":719.33,"max_ms":719.33},"group_skew_ms":{"count":6,"min_ms":134.96,"avg_ms":327.94,"p50_ms":364.02,"p95_ms":421.33,"p99_ms":421.33,"p999_ms":421.33,"max_ms":421.33},"by_class":{"group_cascade":{"sent":6,"delivered":114,"total_e2e_ms":{"count":114,"min_ms":196.7,"avg_ms":453.19,"p50_ms":441.26,"p95_ms":683.2,"p99_ms":718.11,"p999_ms":719.33,"max_ms":719.33},"group_skew_ms":{"count":6,"min_ms":134.96,"avg_ms":327.94,"p50_ms":364.02,"p95_ms":421.33,"p99_ms":421.33,"p999_ms":421.33,"max_ms":421.33}}}}},{"run":"20261206T204018Z_suite_lan","scenario":"group-federated","label":"[G3] Group Federated","role":"chatmail","domain":"chatmail.bench.example","ok":true,"duration_sec":8.878,"error":"","lat":{"min":0.0,"p50":0.0,"p95":0.0,"p99":0.0,"max":0.0},"score":{"text":"2 fetched (8.88s)","val":8.878,"dir":"lower","ok":true},"throughput":[],"metrics":{"local_members":10,"remote_members":10,"remote_fail_pct":0.0,"sent":2,"sample_local_fetched":2}},{"run":"20261206T204018Z_suite_lan","scenario":"group-rcpt-limit","label":"[G4] Group RCPT Limit","role":"chatmail","domain":"chatmail.bench.example","ok":true,"duration_sec":139.778,"error":"","lat":{"min":0.0,"p50":0.0,"p95":0.0,"p99":0.0,"max":0.0},"score":{"text":"Max 100 RCPT (41162 ms med)","val":958837.6,"dir":"higher","ok":true},"throughput":[],"metrics":{"sizes_tested":[15,50,100],"test_over_quota":false,"max_accepted_rcpt":100,"median_tx_ms":41162.4,"probes":[{"rcpt_count":15,"accepted":true,"sent":1,"sample_fetched":1,"elapsed_ms":14282.35},{"rcpt_count":50,"accepted":true,"sent":1,"sample_fetched":1,"elapsed_ms":41162.4},{"rcpt_count":100,"accepted":true,"sent":1,"sample_fetched":1,"elapsed_ms":84333.19}]}},{"run":"20261206T204018Z_suite_lan","scenario":"soak","label":"08 Stability Soak","role":"chatmail","domain":"chatmail.bench.example","ok":true,"duration_sec":32.413,"error":"","lat":{"min":54.61,"p50":54.61,"p95":70.8,"p99":70.8,"max":70.8},"score":{"text":"54.6 / 70.8 ms (60/60)","val":54.61,"dir":"lower","ok":true},"throughput":[],"metrics":{"duration_sec":30.0,"workers":2,"target_rate_rps":2.0,"achieved_rps":1.85,"attempted":60,"succeeded":60,"failed":0,"p50_median_ms":54.61,"p95_max_ms":70.8}}],"telemetry":{"madmail":{"samples":1295,"cores":2,"cpu_avg_pct":2.01,"cpu_max_pct":64.06,"cpu_iowait_max_pct":31.35,"cpu_steal_max_pct":12.28,"total_cpu_sec":53.11,"mem_used_avg_mb":408.8,"mem_used_max_mb":460.8,"swap_used_max_mb":0.0,"stack_rss_avg_mb":85.06,"stack_rss_max_mb":89.6,"stack_procs_max":1,"stack_fds_max":659,"disk_write_total_mb":970.53,"disk_write_peak_mb_s":53.4,"load1_avg":0.13,"load1_max":1.11},"chatmail":{"samples":1261,"cores":2,"cpu_avg_pct":10.82,"cpu_max_pct":100.0,"cpu_iowait_max_pct":76.56,"cpu_steal_max_pct":4.72,"total_cpu_sec":315.08,"mem_used_avg_mb":774.8,"mem_used_max_mb":1329.0,"swap_used_max_mb":0.0,"stack_rss_avg_mb":1167.81,"stack_rss_max_mb":3690.54,"stack_procs_max":560,"stack_fds_max":10017,"disk_write_total_mb":523.82,"disk_write_peak_mb_s":14.04,"load1_avg":1.0,"load1_max":5.33}},"hygiene":{"madmail":{"pids":[1017],"process_count":1,"disk_bytes":42071515,"sqlite_bytes":6633200,"sqlite_mb":6.326,"orphan_mail_files":16200,"orphan_blob_files":0,"blob_mb":0.0,"open_fds":151,"rss_mb":89.6,"swap_mb":0.0,"proc_cpu_sec":30.47,"disk_write_sectors":2217216,"critical_error_count":0,"critical_errors":[],"disk_delta_mb":39.914,"rss_delta_mb":50.92,"fd_delta":116,"disk_written_mb":970.55,"hygiene_ok":true},"chatmail":{"pids":[13297,13335,13373,13500,13564,13787,13823,14007,14048,14049,14050,14051,14052,14053,14054,14055,14056,14057,14058,14059,14060,14064,14065,14069,14409,14410,14411,14513,14514,14515,14693,14694,17112,17346,17712,20827,21338,22064,23123,24355,24600,24602,24603,24604,24605,24606,24607,24621,24630,24633],"process_count":50,"disk_bytes":21354442,"sqlite_bytes":0,"sqlite_mb":0.0,"orphan_mail_files":70,"orphan_blob_files":0,"blob_mb":0.0,"open_fds":1025,"rss_mb":551.07,"swap_mb":0.0,"proc_cpu_sec":59.04,"disk_write_sectors":4932976,"critical_error_count":0,"critical_errors":[],"disk_delta_mb":19.427,"rss_delta_mb":291.23,"fd_delta":253,"disk_written_mb":523.97,"hygiene_ok":true}},"series":{"madmail":[{"t":0.0,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.08,"mem_mb":330.3,"swap_mb":0.0,"stack_rss_mb":38.68,"stack_procs":1.0,"stack_fds":35.0,"disk_w":0.0},{"t":8.1,"cpu":12.44,"iowait":0.0,"steal":0.0,"load1":0.16,"mem_mb":331.5,"swap_mb":0.0,"stack_rss_mb":39.75,"stack_procs":1.0,"stack_fds":36.0,"disk_w":0.0},{"t":16.1,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.28,"mem_mb":359.3,"swap_mb":0.0,"stack_rss_mb":61.68,"stack_procs":1.0,"stack_fds":403.0,"disk_w":0.0},{"t":24.2,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.24,"mem_mb":378.3,"swap_mb":0.0,"stack_rss_mb":72.6,"stack_procs":1.0,"stack_fds":654.0,"disk_w":0.0},{"t":32.3,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.22,"mem_mb":383.0,"swap_mb":0.0,"stack_rss_mb":73.14,"stack_procs":1.0,"stack_fds":166.0,"disk_w":0.0},{"t":40.4,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.18,"mem_mb":383.0,"swap_mb":0.0,"stack_rss_mb":73.08,"stack_procs":1.0,"stack_fds":175.0,"disk_w":0.0},{"t":48.4,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.16,"mem_mb":382.8,"swap_mb":0.0,"stack_rss_mb":73.43,"stack_procs":1.0,"stack_fds":163.0,"disk_w":0.0},{"t":56.5,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.14,"mem_mb":381.5,"swap_mb":0.0,"stack_rss_mb":73.64,"stack_procs":1.0,"stack_fds":175.0,"disk_w":0.0},{"t":64.5,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.12,"mem_mb":381.5,"swap_mb":0.0,"stack_rss_mb":73.52,"stack_procs":1.0,"stack_fds":175.0,"disk_w":4.233},{"t":72.6,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.11,"mem_mb":381.5,"swap_mb":0.0,"stack_rss_mb":73.52,"stack_procs":1.0,"stack_fds":175.0,"disk_w":0.0},{"t":80.6,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.09,"mem_mb":381.5,"swap_mb":0.0,"stack_rss_mb":73.52,"stack_procs":1.0,"stack_fds":175.0,"disk_w":2.811},{"t":89.7,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.08,"mem_mb":383.2,"swap_mb":0.0,"stack_rss_mb":73.52,"stack_procs":1.0,"stack_fds":175.0,"disk_w":0.0},{"t":97.8,"cpu":1.0,"iowait":0.0,"steal":0.0,"load1":1.11,"mem_mb":380.5,"swap_mb":0.0,"stack_rss_mb":74.18,"stack_procs":1.0,"stack_fds":175.0,"disk_w":0.0},{"t":105.8,"cpu":1.52,"iowait":0.0,"steal":0.0,"load1":0.94,"mem_mb":382.7,"swap_mb":0.0,"stack_rss_mb":74.28,"stack_procs":1.0,"stack_fds":177.0,"disk_w":0.0},{"t":113.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.8,"mem_mb":382.7,"swap_mb":0.0,"stack_rss_mb":74.0,"stack_procs":1.0,"stack_fds":174.0,"disk_w":0.0},{"t":121.9,"cpu":1.48,"iowait":0.0,"steal":0.0,"load1":0.73,"mem_mb":383.8,"swap_mb":0.0,"stack_rss_mb":74.2,"stack_procs":1.0,"stack_fds":173.0,"disk_w":0.0},{"t":130.0,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.62,"mem_mb":379.8,"swap_mb":0.0,"stack_rss_mb":74.08,"stack_procs":1.0,"stack_fds":164.0,"disk_w":0.0},{"t":138.0,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.57,"mem_mb":380.1,"swap_mb":0.0,"stack_rss_mb":74.08,"stack_procs":1.0,"stack_fds":163.0,"disk_w":0.0},{"t":146.1,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.48,"mem_mb":380.1,"swap_mb":0.0,"stack_rss_mb":74.08,"stack_procs":1.0,"stack_fds":163.0,"disk_w":0.0},{"t":154.2,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.41,"mem_mb":379.3,"swap_mb":0.0,"stack_rss_mb":74.57,"stack_procs":1.0,"stack_fds":163.0,"disk_w":0.0},{"t":162.2,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.37,"mem_mb":379.3,"swap_mb":0.0,"stack_rss_mb":74.57,"stack_procs":1.0,"stack_fds":163.0,"disk_w":0.0},{"t":170.3,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.32,"mem_mb":379.3,"swap_mb":0.0,"stack_rss_mb":74.37,"stack_procs":1.0,"stack_fds":163.0,"disk_w":0.0},{"t":179.3,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.27,"mem_mb":379.3,"swap_mb":0.0,"stack_rss_mb":74.37,"stack_procs":1.0,"stack_fds":163.0,"disk_w":0.016},{"t":187.4,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.25,"mem_mb":379.3,"swap_mb":0.0,"stack_rss_mb":74.37,"stack_procs":1.0,"stack_fds":163.0,"disk_w":0.0},{"t":195.4,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.21,"mem_mb":379.3,"swap_mb":0.0,"stack_rss_mb":74.37,"stack_procs":1.0,"stack_fds":163.0,"disk_w":0.004},{"t":203.5,"cpu":0.99,"iowait":0.0,"steal":0.49,"load1":0.17,"mem_mb":379.3,"swap_mb":0.0,"stack_rss_mb":74.37,"stack_procs":1.0,"stack_fds":163.0,"disk_w":0.0},{"t":211.6,"cpu":7.88,"iowait":0.0,"steal":0.0,"load1":0.16,"mem_mb":380.2,"swap_mb":0.0,"stack_rss_mb":76.03,"stack_procs":1.0,"stack_fds":151.0,"disk_w":4.045},{"t":219.9,"cpu":58.06,"iowait":18.82,"steal":4.84,"load1":0.68,"mem_mb":386.1,"swap_mb":0.0,"stack_rss_mb":76.59,"stack_procs":1.0,"stack_fds":159.0,"disk_w":33.695},{"t":228.1,"cpu":53.01,"iowait":13.11,"steal":0.0,"load1":1.1,"mem_mb":399.0,"swap_mb":0.0,"stack_rss_mb":78.89,"stack_procs":1.0,"stack_fds":151.0,"disk_w":40.014},{"t":236.2,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.93,"mem_mb":399.0,"swap_mb":0.0,"stack_rss_mb":78.9,"stack_procs":1.0,"stack_fds":152.0,"disk_w":0.0},{"t":244.2,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.86,"mem_mb":399.3,"swap_mb":0.0,"stack_rss_mb":78.59,"stack_procs":1.0,"stack_fds":172.0,"disk_w":0.081},{"t":252.3,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.79,"mem_mb":399.4,"swap_mb":0.0,"stack_rss_mb":78.79,"stack_procs":1.0,"stack_fds":172.0,"disk_w":0.085},{"t":261.4,"cpu":41.9,"iowait":0.56,"steal":0.0,"load1":0.67,"mem_mb":395.9,"swap_mb":0.0,"stack_rss_mb":79.24,"stack_procs":1.0,"stack_fds":151.0,"disk_w":14.921},{"t":269.4,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.57,"mem_mb":396.8,"swap_mb":0.0,"stack_rss_mb":79.24,"stack_procs":1.0,"stack_fds":152.0,"disk_w":0.0},{"t":277.5,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.52,"mem_mb":395.4,"swap_mb":0.0,"stack_rss_mb":78.99,"stack_procs":1.0,"stack_fds":152.0,"disk_w":0.0},{"t":285.6,"cpu":1.49,"iowait":0.0,"steal":0.0,"load1":0.44,"mem_mb":396.1,"swap_mb":0.0,"stack_rss_mb":78.99,"stack_procs":1.0,"stack_fds":182.0,"disk_w":0.0},{"t":293.6,"cpu":1.5,"iowait":0.5,"steal":0.0,"load1":0.37,"mem_mb":395.8,"swap_mb":0.0,"stack_rss_mb":78.99,"stack_procs":1.0,"stack_fds":182.0,"disk_w":0.667},{"t":301.7,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.34,"mem_mb":395.9,"swap_mb":0.0,"stack_rss_mb":78.99,"stack_procs":1.0,"stack_fds":152.0,"disk_w":0.0},{"t":309.7,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.29,"mem_mb":395.9,"swap_mb":0.0,"stack_rss_mb":78.99,"stack_procs":1.0,"stack_fds":152.0,"disk_w":0.0},{"t":317.8,"cpu":3.02,"iowait":0.5,"steal":0.0,"load1":0.27,"mem_mb":396.7,"swap_mb":0.0,"stack_rss_mb":79.5,"stack_procs":1.0,"stack_fds":182.0,"disk_w":1.207},{"t":325.8,"cpu":5.03,"iowait":0.0,"steal":0.0,"load1":0.22,"mem_mb":396.8,"swap_mb":0.0,"stack_rss_mb":79.5,"stack_procs":1.0,"stack_fds":152.0,"disk_w":0.0},{"t":333.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.19,"mem_mb":396.7,"swap_mb":0.0,"stack_rss_mb":79.5,"stack_procs":1.0,"stack_fds":152.0,"disk_w":0.0},{"t":341.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.17,"mem_mb":396.7,"swap_mb":0.0,"stack_rss_mb":79.27,"stack_procs":1.0,"stack_fds":152.0,"disk_w":0.0},{"t":351.0,"cpu":6.5,"iowait":1.5,"steal":0.0,"load1":0.15,"mem_mb":402.4,"swap_mb":0.0,"stack_rss_mb":79.59,"stack_procs":1.0,"stack_fds":182.0,"disk_w":2.095},{"t":359.0,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.12,"mem_mb":402.9,"swap_mb":0.0,"stack_rss_mb":79.59,"stack_procs":1.0,"stack_fds":152.0,"disk_w":0.501},{"t":367.1,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.11,"mem_mb":402.9,"swap_mb":0.0,"stack_rss_mb":79.52,"stack_procs":1.0,"stack_fds":152.0,"disk_w":0.0},{"t":375.2,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.1,"mem_mb":404.6,"swap_mb":0.0,"stack_rss_mb":85.84,"stack_procs":1.0,"stack_fds":152.0,"disk_w":0.0},{"t":383.2,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.09,"mem_mb":404.4,"swap_mb":0.0,"stack_rss_mb":85.76,"stack_procs":1.0,"stack_fds":152.0,"disk_w":0.0},{"t":391.3,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.07,"mem_mb":412.4,"swap_mb":0.0,"stack_rss_mb":87.21,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":399.3,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.06,"mem_mb":416.3,"swap_mb":0.0,"stack_rss_mb":87.22,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":407.4,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.06,"mem_mb":417.3,"swap_mb":0.0,"stack_rss_mb":87.22,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":415.4,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.05,"mem_mb":411.3,"swap_mb":0.0,"stack_rss_mb":87.14,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":423.5,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.04,"mem_mb":411.4,"swap_mb":0.0,"stack_rss_mb":87.14,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":431.5,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.04,"mem_mb":411.4,"swap_mb":0.0,"stack_rss_mb":87.14,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":440.6,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.03,"mem_mb":411.4,"swap_mb":0.0,"stack_rss_mb":87.14,"stack_procs":1.0,"stack_fds":151.0,"disk_w":1.447},{"t":448.6,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":411.4,"swap_mb":0.0,"stack_rss_mb":87.14,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":456.7,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":410.9,"swap_mb":0.0,"stack_rss_mb":87.69,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":464.7,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":411.1,"swap_mb":0.0,"stack_rss_mb":87.69,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":472.8,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":411.1,"swap_mb":0.0,"stack_rss_mb":87.69,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":480.9,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":411.1,"swap_mb":0.0,"stack_rss_mb":87.71,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":488.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":413.1,"swap_mb":0.0,"stack_rss_mb":87.75,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":497.0,"cpu":24.75,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":416.8,"swap_mb":0.0,"stack_rss_mb":87.75,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":505.0,"cpu":1.98,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":416.6,"swap_mb":0.0,"stack_rss_mb":87.75,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":513.1,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":416.6,"swap_mb":0.0,"stack_rss_mb":87.75,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":522.1,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":416.6,"swap_mb":0.0,"stack_rss_mb":87.76,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.012},{"t":530.2,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":416.1,"swap_mb":0.0,"stack_rss_mb":89.43,"stack_procs":1.0,"stack_fds":159.0,"disk_w":0.12},{"t":538.2,"cpu":1.49,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":416.2,"swap_mb":0.0,"stack_rss_mb":89.43,"stack_procs":1.0,"stack_fds":159.0,"disk_w":0.124},{"t":546.3,"cpu":0.5,"iowait":0.5,"steal":0.0,"load1":0.0,"mem_mb":416.1,"swap_mb":0.0,"stack_rss_mb":89.43,"stack_procs":1.0,"stack_fds":159.0,"disk_w":0.124},{"t":554.3,"cpu":1.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":416.0,"swap_mb":0.0,"stack_rss_mb":89.43,"stack_procs":1.0,"stack_fds":159.0,"disk_w":0.124},{"t":562.4,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":415.9,"swap_mb":0.0,"stack_rss_mb":89.43,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":570.5,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":415.9,"swap_mb":0.0,"stack_rss_mb":89.43,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":578.5,"cpu":3.48,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":415.9,"swap_mb":0.0,"stack_rss_mb":89.46,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":586.6,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":415.9,"swap_mb":0.0,"stack_rss_mb":89.46,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":594.6,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":415.9,"swap_mb":0.0,"stack_rss_mb":89.46,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":602.7,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":415.9,"swap_mb":0.0,"stack_rss_mb":89.46,"stack_procs":1.0,"stack_fds":154.0,"disk_w":0.0},{"t":611.7,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":415.9,"swap_mb":0.0,"stack_rss_mb":89.48,"stack_procs":1.0,"stack_fds":154.0,"disk_w":0.0},{"t":619.8,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":412.7,"swap_mb":0.0,"stack_rss_mb":89.48,"stack_procs":1.0,"stack_fds":154.0,"disk_w":0.0},{"t":627.8,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":413.1,"swap_mb":0.0,"stack_rss_mb":89.48,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":635.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":413.1,"swap_mb":0.0,"stack_rss_mb":89.48,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":643.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":413.4,"swap_mb":0.0,"stack_rss_mb":89.5,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":652.0,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":413.4,"swap_mb":0.0,"stack_rss_mb":89.5,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.008},{"t":660.0,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":413.4,"swap_mb":0.0,"stack_rss_mb":89.5,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":668.1,"cpu":3.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":413.4,"swap_mb":0.0,"stack_rss_mb":89.5,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":676.1,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":413.4,"swap_mb":0.0,"stack_rss_mb":89.5,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":684.2,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":413.4,"swap_mb":0.0,"stack_rss_mb":89.53,"stack_procs":1.0,"stack_fds":157.0,"disk_w":0.0},{"t":692.2,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":413.4,"swap_mb":0.0,"stack_rss_mb":89.53,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":701.3,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":413.6,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":709.6,"cpu":40.94,"iowait":1.75,"steal":0.0,"load1":0.16,"mem_mb":460.3,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":717.7,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.15,"mem_mb":432.5,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":154.0,"disk_w":0.0},{"t":725.7,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.12,"mem_mb":432.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":733.8,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.1,"mem_mb":432.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":741.8,"cpu":0.0,"iowait":0.5,"steal":0.0,"load1":0.1,"mem_mb":432.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.516},{"t":749.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.08,"mem_mb":432.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":757.9,"cpu":3.0,"iowait":0.0,"steal":0.0,"load1":0.07,"mem_mb":432.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.008},{"t":766.0,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.06,"mem_mb":424.9,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":774.0,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.05,"mem_mb":424.9,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.004},{"t":783.1,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.05,"mem_mb":425.1,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.008},{"t":791.2,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.04,"mem_mb":425.6,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":154.0,"disk_w":0.0},{"t":799.2,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.03,"mem_mb":425.6,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":807.3,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.03,"mem_mb":425.6,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":815.3,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":425.6,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.287},{"t":823.4,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":425.6,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":831.4,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":425.6,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":839.5,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":417.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":847.5,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":417.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.008},{"t":855.6,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":417.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":863.7,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":417.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":872.7,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":417.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":880.8,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.08,"mem_mb":417.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":888.8,"cpu":0.99,"iowait":0.0,"steal":0.49,"load1":0.07,"mem_mb":417.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":896.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.06,"mem_mb":417.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":904.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.05,"mem_mb":417.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":913.0,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.05,"mem_mb":417.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":921.1,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.04,"mem_mb":417.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":929.1,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.03,"mem_mb":417.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":937.2,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.03,"mem_mb":417.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":945.2,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":417.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":953.3,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":417.7,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":962.3,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":418.9,"swap_mb":0.0,"stack_rss_mb":89.54,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":970.4,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":418.9,"swap_mb":0.0,"stack_rss_mb":89.55,"stack_procs":1.0,"stack_fds":154.0,"disk_w":0.019},{"t":978.4,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":418.9,"swap_mb":0.0,"stack_rss_mb":89.55,"stack_procs":1.0,"stack_fds":154.0,"disk_w":0.0},{"t":986.5,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":418.9,"swap_mb":0.0,"stack_rss_mb":89.55,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.008},{"t":994.5,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":418.9,"swap_mb":0.0,"stack_rss_mb":89.55,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":1002.6,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":418.9,"swap_mb":0.0,"stack_rss_mb":89.55,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":1010.7,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":418.9,"swap_mb":0.0,"stack_rss_mb":89.55,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.008},{"t":1018.7,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":418.9,"swap_mb":0.0,"stack_rss_mb":89.55,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":1026.8,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":418.9,"swap_mb":0.0,"stack_rss_mb":89.55,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":1034.8,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":413.4,"swap_mb":0.0,"stack_rss_mb":89.55,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.175},{"t":1043.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.55,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":1051.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.55,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.0},{"t":1060.0,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.55,"stack_procs":1.0,"stack_fds":153.0,"disk_w":0.008},{"t":1068.0,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1076.1,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1084.2,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1092.2,"cpu":2.46,"iowait":0.0,"steal":0.99,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1100.3,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1108.3,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1116.4,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1124.4,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1133.5,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1141.5,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.016},{"t":1149.6,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1157.6,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1165.7,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1173.7,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1181.8,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1189.9,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1197.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1206.0,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1214.0,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.08,"mem_mb":417.8,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1223.1,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.07,"mem_mb":418.0,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1231.1,"cpu":5.66,"iowait":0.0,"steal":5.66,"load1":0.06,"mem_mb":418.0,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1239.2,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.05,"mem_mb":418.0,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1247.2,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.04,"mem_mb":418.0,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.229},{"t":1255.3,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.04,"mem_mb":418.0,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1263.3,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.03,"mem_mb":418.0,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1271.4,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.03,"mem_mb":418.0,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1279.4,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":418.0,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1287.5,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":418.0,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0},{"t":1295.5,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":418.0,"swap_mb":0.0,"stack_rss_mb":89.6,"stack_procs":1.0,"stack_fds":151.0,"disk_w":0.0}],"chatmail":[{"t":0.0,"cpu":1.49,"iowait":0.0,"steal":0.0,"load1":0.77,"mem_mb":526.7,"swap_mb":0.0,"stack_rss_mb":211.98,"stack_procs":24.0,"stack_fds":657.0,"disk_w":0.0},{"t":7.1,"cpu":1.49,"iowait":0.0,"steal":0.0,"load1":0.7,"mem_mb":526.7,"swap_mb":0.0,"stack_rss_mb":211.98,"stack_procs":24.0,"stack_fds":666.0,"disk_w":0.0},{"t":15.1,"cpu":1.49,"iowait":0.0,"steal":0.0,"load1":0.59,"mem_mb":526.7,"swap_mb":0.0,"stack_rss_mb":212.69,"stack_procs":24.0,"stack_fds":676.0,"disk_w":0.0},{"t":23.2,"cpu":1.96,"iowait":0.0,"steal":0.0,"load1":0.55,"mem_mb":526.6,"swap_mb":0.0,"stack_rss_mb":212.69,"stack_procs":24.0,"stack_fds":685.0,"disk_w":0.008},{"t":31.3,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.46,"mem_mb":530.6,"swap_mb":0.0,"stack_rss_mb":212.69,"stack_procs":24.0,"stack_fds":676.0,"disk_w":0.0},{"t":39.4,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.39,"mem_mb":530.6,"swap_mb":0.0,"stack_rss_mb":213.16,"stack_procs":24.0,"stack_fds":695.0,"disk_w":0.023},{"t":47.5,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.36,"mem_mb":530.6,"swap_mb":0.0,"stack_rss_mb":213.16,"stack_procs":24.0,"stack_fds":686.0,"disk_w":0.008},{"t":55.5,"cpu":1.47,"iowait":0.0,"steal":0.0,"load1":0.3,"mem_mb":530.6,"swap_mb":0.0,"stack_rss_mb":213.16,"stack_procs":24.0,"stack_fds":686.0,"disk_w":0.0},{"t":63.6,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.26,"mem_mb":530.6,"swap_mb":0.0,"stack_rss_mb":213.16,"stack_procs":24.0,"stack_fds":687.0,"disk_w":0.043},{"t":70.7,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.24,"mem_mb":530.6,"swap_mb":0.0,"stack_rss_mb":213.16,"stack_procs":24.0,"stack_fds":687.0,"disk_w":0.008},{"t":78.7,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.2,"mem_mb":530.5,"swap_mb":0.0,"stack_rss_mb":213.16,"stack_procs":24.0,"stack_fds":671.0,"disk_w":0.0},{"t":86.8,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.18,"mem_mb":534.5,"swap_mb":0.0,"stack_rss_mb":213.16,"stack_procs":24.0,"stack_fds":662.0,"disk_w":0.039},{"t":94.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.15,"mem_mb":538.5,"swap_mb":0.0,"stack_rss_mb":213.16,"stack_procs":24.0,"stack_fds":646.0,"disk_w":0.0},{"t":103.0,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.14,"mem_mb":542.5,"swap_mb":0.0,"stack_rss_mb":213.17,"stack_procs":24.0,"stack_fds":646.0,"disk_w":0.008},{"t":111.0,"cpu":1.48,"iowait":0.0,"steal":0.0,"load1":0.12,"mem_mb":542.5,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":646.0,"disk_w":0.012},{"t":119.1,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.1,"mem_mb":542.4,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":659.0,"disk_w":0.008},{"t":127.2,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.09,"mem_mb":542.4,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":656.0,"disk_w":0.0},{"t":134.3,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.08,"mem_mb":542.4,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":648.0,"disk_w":0.0},{"t":142.3,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.07,"mem_mb":542.6,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":648.0,"disk_w":0.0},{"t":150.4,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.06,"mem_mb":542.6,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":651.0,"disk_w":0.0},{"t":158.5,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.05,"mem_mb":550.6,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":669.0,"disk_w":0.031},{"t":166.6,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.05,"mem_mb":550.6,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":663.0,"disk_w":0.0},{"t":174.6,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.04,"mem_mb":550.5,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":660.0,"disk_w":0.0},{"t":182.7,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.04,"mem_mb":550.5,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":669.0,"disk_w":0.008},{"t":190.8,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.03,"mem_mb":550.5,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":660.0,"disk_w":0.0},{"t":198.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":550.5,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":662.0,"disk_w":0.012},{"t":205.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":550.5,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":659.0,"disk_w":0.023},{"t":214.0,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":550.5,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":648.0,"disk_w":0.0},{"t":222.1,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":550.5,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":648.0,"disk_w":0.0},{"t":230.2,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":550.5,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":648.0,"disk_w":0.008},{"t":238.2,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":550.4,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":656.0,"disk_w":0.0},{"t":246.3,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":550.4,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":656.0,"disk_w":0.015},{"t":254.4,"cpu":1.47,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":550.4,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":656.0,"disk_w":0.008},{"t":262.5,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":550.4,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":269.5,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":550.4,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":277.6,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.4,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":648.0,"disk_w":0.0},{"t":285.7,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.4,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":293.8,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.4,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.015},{"t":301.8,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.4,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.008},{"t":309.9,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.3,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":318.0,"cpu":0.5,"iowait":0.5,"steal":0.0,"load1":0.0,"mem_mb":550.3,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.031},{"t":326.1,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.3,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":334.1,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.3,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":341.2,"cpu":1.47,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.3,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.012},{"t":349.3,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.3,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.008},{"t":357.3,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.3,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":365.4,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.3,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.012},{"t":373.5,"cpu":1.48,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.2,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":381.6,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.07,"mem_mb":550.2,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":389.6,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.06,"mem_mb":550.2,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.019},{"t":397.7,"cpu":1.0,"iowait":0.0,"steal":0.0,"load1":0.06,"mem_mb":550.2,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":404.8,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.05,"mem_mb":550.2,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":412.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.04,"mem_mb":550.2,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":420.9,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.04,"mem_mb":550.2,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":429.0,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.03,"mem_mb":550.2,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.023},{"t":437.1,"cpu":1.47,"iowait":0.0,"steal":0.0,"load1":0.03,"mem_mb":550.2,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.008},{"t":445.2,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":550.2,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":453.2,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":550.1,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.023},{"t":461.3,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":550.1,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.008},{"t":468.4,"cpu":0.0,"iowait":0.0,"steal":0.0,"load1":0.02,"mem_mb":550.1,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":476.5,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":550.1,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":484.5,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":550.1,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.008},{"t":492.6,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":550.1,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":500.7,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":550.1,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":508.7,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.01,"mem_mb":550.1,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":516.8,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.1,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":524.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.0,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.023},{"t":533.0,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.0,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":653.0,"disk_w":0.0},{"t":540.0,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.0,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":548.1,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.0,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.004},{"t":556.2,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.0,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":647.0,"disk_w":0.0},{"t":564.3,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":550.0,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":650.0,"disk_w":0.0},{"t":572.3,"cpu":41.79,"iowait":0.0,"steal":0.0,"load1":0.0,"mem_mb":540.0,"swap_mb":0.0,"stack_rss_mb":213.43,"stack_procs":24.0,"stack_fds":654.0,"disk_w":0.004},{"t":580.4,"cpu":2.48,"iowait":0.5,"steal":0.0,"load1":0.07,"mem_mb":546.3,"swap_mb":0.0,"stack_rss_mb":295.43,"stack_procs":32.0,"stack_fds":784.0,"disk_w":0.135},{"t":588.5,"cpu":50.99,"iowait":0.0,"steal":0.0,"load1":0.15,"mem_mb":563.2,"swap_mb":0.0,"stack_rss_mb":288.48,"stack_procs":31.0,"stack_fds":757.0,"disk_w":0.0},{"t":596.7,"cpu":50.5,"iowait":0.0,"steal":0.0,"load1":0.28,"mem_mb":565.9,"swap_mb":0.0,"stack_rss_mb":288.48,"stack_procs":31.0,"stack_fds":757.0,"disk_w":0.0},{"t":603.8,"cpu":50.5,"iowait":0.0,"steal":0.0,"load1":0.39,"mem_mb":552.2,"swap_mb":0.0,"stack_rss_mb":288.48,"stack_procs":31.0,"stack_fds":757.0,"disk_w":0.0},{"t":611.9,"cpu":50.98,"iowait":0.0,"steal":0.0,"load1":0.44,"mem_mb":552.7,"swap_mb":0.0,"stack_rss_mb":288.48,"stack_procs":31.0,"stack_fds":757.0,"disk_w":0.0},{"t":620.1,"cpu":50.98,"iowait":0.0,"steal":0.0,"load1":0.53,"mem_mb":550.1,"swap_mb":0.0,"stack_rss_mb":288.48,"stack_procs":31.0,"stack_fds":757.0,"disk_w":0.0},{"t":628.3,"cpu":15.69,"iowait":0.0,"steal":0.0,"load1":0.48,"mem_mb":602.2,"swap_mb":0.0,"stack_rss_mb":472.86,"stack_procs":60.0,"stack_fds":1278.0,"disk_w":0.228},{"t":639.6,"cpu":3.3,"iowait":0.0,"steal":0.0,"load1":1.61,"mem_mb":864.1,"swap_mb":0.0,"stack_rss_mb":2077.6,"stack_procs":310.0,"stack_fds":5720.0,"disk_w":0.0},{"t":653.8,"cpu":22.66,"iowait":76.56,"steal":0.0,"load1":2.21,"mem_mb":1069.3,"swap_mb":0.0,"stack_rss_mb":3223.23,"stack_procs":497.0,"stack_fds":9060.0,"disk_w":0.281},{"t":663.8,"cpu":30.41,"iowait":0.0,"steal":0.46,"load1":4.91,"mem_mb":874.8,"swap_mb":0.0,"stack_rss_mb":1684.18,"stack_procs":246.0,"stack_fds":4866.0,"disk_w":0.223},{"t":672.0,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":4.6,"mem_mb":661.0,"swap_mb":0.0,"stack_rss_mb":510.81,"stack_procs":60.0,"stack_fds":1250.0,"disk_w":0.0},{"t":680.2,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":3.89,"mem_mb":665.0,"swap_mb":0.0,"stack_rss_mb":510.81,"stack_procs":60.0,"stack_fds":1250.0,"disk_w":0.277},{"t":687.3,"cpu":1.48,"iowait":0.0,"steal":0.0,"load1":3.58,"mem_mb":657.6,"swap_mb":0.0,"stack_rss_mb":471.25,"stack_procs":56.0,"stack_fds":1202.0,"disk_w":1.271},{"t":696.7,"cpu":52.17,"iowait":0.0,"steal":0.0,"load1":3.54,"mem_mb":851.7,"swap_mb":0.0,"stack_rss_mb":1340.39,"stack_procs":130.0,"stack_fds":2374.0,"disk_w":0.0},{"t":705.0,"cpu":1.46,"iowait":0.0,"steal":0.0,"load1":3.15,"mem_mb":858.6,"swap_mb":0.0,"stack_rss_mb":1340.39,"stack_procs":130.0,"stack_fds":2358.0,"disk_w":0.011},{"t":713.2,"cpu":0.98,"iowait":0.0,"steal":0.0,"load1":2.9,"mem_mb":865.7,"swap_mb":0.0,"stack_rss_mb":1341.32,"stack_procs":130.0,"stack_fds":2354.0,"disk_w":0.0},{"t":721.4,"cpu":0.98,"iowait":0.0,"steal":0.0,"load1":2.45,"mem_mb":866.2,"swap_mb":0.0,"stack_rss_mb":1343.3,"stack_procs":130.0,"stack_fds":2350.0,"disk_w":0.11},{"t":729.6,"cpu":1.46,"iowait":0.0,"steal":0.0,"load1":2.08,"mem_mb":866.2,"swap_mb":0.0,"stack_rss_mb":1343.3,"stack_procs":130.0,"stack_fds":2350.0,"disk_w":0.0},{"t":737.8,"cpu":0.98,"iowait":0.0,"steal":0.0,"load1":1.91,"mem_mb":866.2,"swap_mb":0.0,"stack_rss_mb":1343.3,"stack_procs":130.0,"stack_fds":2350.0,"disk_w":0.0},{"t":746.0,"cpu":90.34,"iowait":0.48,"steal":0.0,"load1":1.62,"mem_mb":939.1,"swap_mb":0.0,"stack_rss_mb":1973.12,"stack_procs":213.0,"stack_fds":3774.0,"disk_w":7.249},{"t":753.6,"cpu":11.06,"iowait":0.0,"steal":0.0,"load1":2.93,"mem_mb":1005.2,"swap_mb":0.0,"stack_rss_mb":2095.24,"stack_procs":198.0,"stack_fds":3485.0,"disk_w":0.0},{"t":762.0,"cpu":53.55,"iowait":0.0,"steal":0.0,"load1":2.63,"mem_mb":994.5,"swap_mb":0.0,"stack_rss_mb":2095.24,"stack_procs":198.0,"stack_fds":3461.0,"disk_w":0.0},{"t":770.4,"cpu":53.11,"iowait":0.0,"steal":0.0,"load1":2.38,"mem_mb":1002.9,"swap_mb":0.0,"stack_rss_mb":2095.24,"stack_procs":198.0,"stack_fds":3464.0,"disk_w":0.0},{"t":778.9,"cpu":30.81,"iowait":0.0,"steal":0.0,"load1":2.09,"mem_mb":993.7,"swap_mb":0.0,"stack_rss_mb":2095.24,"stack_procs":198.0,"stack_fds":3452.0,"disk_w":0.215},{"t":787.1,"cpu":2.39,"iowait":0.48,"steal":0.0,"load1":1.92,"mem_mb":993.7,"swap_mb":0.0,"stack_rss_mb":2095.24,"stack_procs":198.0,"stack_fds":3452.0,"disk_w":0.079},{"t":795.4,"cpu":1.93,"iowait":0.0,"steal":0.0,"load1":1.62,"mem_mb":1004.9,"swap_mb":0.0,"stack_rss_mb":2095.68,"stack_procs":198.0,"stack_fds":3425.0,"disk_w":0.008},{"t":803.7,"cpu":1.93,"iowait":0.0,"steal":0.0,"load1":1.49,"mem_mb":1004.9,"swap_mb":0.0,"stack_rss_mb":2095.68,"stack_procs":198.0,"stack_fds":3425.0,"disk_w":0.0},{"t":812.1,"cpu":2.42,"iowait":0.0,"steal":0.0,"load1":2.14,"mem_mb":1011.8,"swap_mb":0.0,"stack_rss_mb":2120.91,"stack_procs":197.0,"stack_fds":3423.0,"disk_w":0.008},{"t":820.4,"cpu":1.46,"iowait":0.0,"steal":0.0,"load1":1.81,"mem_mb":1011.8,"swap_mb":0.0,"stack_rss_mb":2120.91,"stack_procs":197.0,"stack_fds":3419.0,"disk_w":0.0},{"t":827.6,"cpu":1.93,"iowait":0.0,"steal":0.0,"load1":1.67,"mem_mb":1011.8,"swap_mb":0.0,"stack_rss_mb":2120.91,"stack_procs":197.0,"stack_fds":3419.0,"disk_w":0.011},{"t":835.9,"cpu":2.4,"iowait":0.0,"steal":0.0,"load1":1.49,"mem_mb":1011.8,"swap_mb":0.0,"stack_rss_mb":2120.91,"stack_procs":197.0,"stack_fds":3419.0,"disk_w":0.0},{"t":844.2,"cpu":1.92,"iowait":0.0,"steal":0.0,"load1":1.26,"mem_mb":1011.8,"swap_mb":0.0,"stack_rss_mb":2120.91,"stack_procs":197.0,"stack_fds":3419.0,"disk_w":0.049},{"t":852.8,"cpu":90.28,"iowait":0.46,"steal":0.0,"load1":3.88,"mem_mb":1073.8,"swap_mb":0.0,"stack_rss_mb":2431.24,"stack_procs":230.0,"stack_fds":3912.0,"disk_w":10.354},{"t":861.1,"cpu":2.87,"iowait":0.0,"steal":0.0,"load1":3.29,"mem_mb":1073.8,"swap_mb":0.0,"stack_rss_mb":2431.24,"stack_procs":230.0,"stack_fds":3864.0,"disk_w":0.0},{"t":869.4,"cpu":1.93,"iowait":0.0,"steal":0.0,"load1":2.78,"mem_mb":1073.8,"swap_mb":0.0,"stack_rss_mb":2431.24,"stack_procs":230.0,"stack_fds":3867.0,"disk_w":0.023},{"t":877.7,"cpu":1.45,"iowait":0.0,"steal":0.0,"load1":2.56,"mem_mb":1074.0,"swap_mb":0.0,"stack_rss_mb":2431.24,"stack_procs":230.0,"stack_fds":3864.0,"disk_w":0.324},{"t":886.0,"cpu":2.4,"iowait":0.0,"steal":0.0,"load1":2.16,"mem_mb":1074.0,"swap_mb":0.0,"stack_rss_mb":2431.24,"stack_procs":230.0,"stack_fds":3864.0,"disk_w":0.0},{"t":893.3,"cpu":1.93,"iowait":0.0,"steal":0.0,"load1":1.99,"mem_mb":1074.0,"swap_mb":0.0,"stack_rss_mb":2431.24,"stack_procs":230.0,"stack_fds":3864.0,"disk_w":0.023},{"t":901.6,"cpu":1.92,"iowait":0.0,"steal":0.0,"load1":1.68,"mem_mb":1074.0,"swap_mb":0.0,"stack_rss_mb":2431.24,"stack_procs":230.0,"stack_fds":3864.0,"disk_w":0.008},{"t":912.2,"cpu":100.0,"iowait":0.0,"steal":0.0,"load1":2.91,"mem_mb":1276.4,"swap_mb":0.0,"stack_rss_mb":3489.65,"stack_procs":350.0,"stack_fds":6862.0,"disk_w":4.468},{"t":923.4,"cpu":9.3,"iowait":0.0,"steal":0.47,"load1":5.33,"mem_mb":1186.5,"swap_mb":0.0,"stack_rss_mb":3098.25,"stack_procs":292.0,"stack_fds":4734.0,"disk_w":0.004},{"t":931.9,"cpu":2.39,"iowait":0.0,"steal":0.0,"load1":4.51,"mem_mb":1186.7,"swap_mb":0.0,"stack_rss_mb":3098.25,"stack_procs":292.0,"stack_fds":4728.0,"disk_w":0.0},{"t":940.2,"cpu":2.39,"iowait":0.0,"steal":0.0,"load1":3.82,"mem_mb":1186.7,"swap_mb":0.0,"stack_rss_mb":3098.25,"stack_procs":292.0,"stack_fds":4728.0,"disk_w":0.09},{"t":948.8,"cpu":12.15,"iowait":0.0,"steal":0.0,"load1":3.51,"mem_mb":1205.9,"swap_mb":0.0,"stack_rss_mb":3241.14,"stack_procs":312.0,"stack_fds":5116.0,"disk_w":0.947},{"t":957.2,"cpu":7.66,"iowait":0.0,"steal":0.0,"load1":3.19,"mem_mb":1207.7,"swap_mb":0.0,"stack_rss_mb":3228.71,"stack_procs":310.0,"stack_fds":5083.0,"disk_w":0.741},{"t":964.6,"cpu":54.84,"iowait":0.0,"steal":0.0,"load1":2.78,"mem_mb":1178.0,"swap_mb":0.0,"stack_rss_mb":3030.92,"stack_procs":280.0,"stack_fds":4583.0,"disk_w":0.09},{"t":973.2,"cpu":99.09,"iowait":0.0,"steal":0.0,"load1":2.72,"mem_mb":1185.1,"swap_mb":0.0,"stack_rss_mb":3066.2,"stack_procs":288.0,"stack_fds":5215.0,"disk_w":6.505},{"t":981.7,"cpu":53.7,"iowait":0.0,"steal":0.0,"load1":4.81,"mem_mb":1184.8,"swap_mb":0.0,"stack_rss_mb":3092.88,"stack_procs":292.0,"stack_fds":4645.0,"disk_w":0.004},{"t":990.2,"cpu":14.62,"iowait":0.0,"steal":0.0,"load1":4.15,"mem_mb":1184.8,"swap_mb":0.0,"stack_rss_mb":3092.88,"stack_procs":292.0,"stack_fds":4644.0,"disk_w":0.067},{"t":998.5,"cpu":1.91,"iowait":0.0,"steal":0.0,"load1":3.81,"mem_mb":1184.8,"swap_mb":0.0,"stack_rss_mb":3092.88,"stack_procs":292.0,"stack_fds":4644.0,"disk_w":0.0},{"t":1007.0,"cpu":14.9,"iowait":0.48,"steal":0.0,"load1":3.23,"mem_mb":1206.8,"swap_mb":0.0,"stack_rss_mb":3297.75,"stack_procs":322.0,"stack_fds":5234.0,"disk_w":1.89},{"t":1015.4,"cpu":44.76,"iowait":0.0,"steal":0.0,"load1":2.73,"mem_mb":1183.6,"swap_mb":0.0,"stack_rss_mb":3096.88,"stack_procs":292.0,"stack_fds":4686.0,"disk_w":0.0},{"t":1023.8,"cpu":1.91,"iowait":0.0,"steal":0.0,"load1":2.51,"mem_mb":1183.8,"swap_mb":0.0,"stack_rss_mb":3096.88,"stack_procs":292.0,"stack_fds":4683.0,"disk_w":0.007},{"t":1032.2,"cpu":2.39,"iowait":0.0,"steal":0.0,"load1":2.13,"mem_mb":1183.8,"swap_mb":0.0,"stack_rss_mb":3096.88,"stack_procs":292.0,"stack_fds":4683.0,"disk_w":0.011},{"t":1039.6,"cpu":30.19,"iowait":0.47,"steal":0.0,"load1":1.8,"mem_mb":1206.4,"swap_mb":0.0,"stack_rss_mb":3293.0,"stack_procs":322.0,"stack_fds":5267.0,"disk_w":3.109},{"t":1048.1,"cpu":22.12,"iowait":0.0,"steal":0.0,"load1":1.73,"mem_mb":1182.2,"swap_mb":0.0,"stack_rss_mb":3095.99,"stack_procs":292.0,"stack_fds":4709.0,"disk_w":0.0},{"t":1056.5,"cpu":1.92,"iowait":0.0,"steal":0.0,"load1":1.54,"mem_mb":1183.6,"swap_mb":0.0,"stack_rss_mb":3095.99,"stack_procs":292.0,"stack_fds":4707.0,"disk_w":0.769},{"t":1064.9,"cpu":2.39,"iowait":0.0,"steal":0.0,"load1":1.3,"mem_mb":1139.1,"swap_mb":0.0,"stack_rss_mb":2881.77,"stack_procs":275.0,"stack_fds":4419.0,"disk_w":0.0},{"t":1073.3,"cpu":45.71,"iowait":0.48,"steal":0.0,"load1":1.2,"mem_mb":1177.5,"swap_mb":0.0,"stack_rss_mb":3103.9,"stack_procs":306.0,"stack_fds":5048.0,"disk_w":3.778},{"t":1081.9,"cpu":52.58,"iowait":0.0,"steal":0.0,"load1":1.01,"mem_mb":1142.6,"swap_mb":0.0,"stack_rss_mb":2874.31,"stack_procs":274.0,"stack_fds":4432.0,"disk_w":0.015},{"t":1090.2,"cpu":1.92,"iowait":0.0,"steal":0.0,"load1":0.86,"mem_mb":1142.5,"swap_mb":0.0,"stack_rss_mb":2874.31,"stack_procs":274.0,"stack_fds":4425.0,"disk_w":0.0},{"t":1098.6,"cpu":7.94,"iowait":0.0,"steal":0.0,"load1":0.79,"mem_mb":1136.7,"swap_mb":0.0,"stack_rss_mb":2862.3,"stack_procs":271.0,"stack_fds":4374.0,"disk_w":0.0},{"t":1105.9,"cpu":4.29,"iowait":0.0,"steal":0.0,"load1":0.74,"mem_mb":1140.7,"swap_mb":0.0,"stack_rss_mb":2862.3,"stack_procs":271.0,"stack_fds":4369.0,"disk_w":0.112},{"t":1114.3,"cpu":3.37,"iowait":0.0,"steal":0.0,"load1":0.7,"mem_mb":1140.7,"swap_mb":0.0,"stack_rss_mb":2862.3,"stack_procs":271.0,"stack_fds":4369.0,"disk_w":0.026},{"t":1122.7,"cpu":4.27,"iowait":0.0,"steal":0.0,"load1":0.64,"mem_mb":1150.0,"swap_mb":0.0,"stack_rss_mb":2866.52,"stack_procs":271.0,"stack_fds":4367.0,"disk_w":0.0},{"t":1131.0,"cpu":20.0,"iowait":0.0,"steal":0.0,"load1":0.54,"mem_mb":1151.1,"swap_mb":0.0,"stack_rss_mb":2840.94,"stack_procs":266.0,"stack_fds":4280.0,"disk_w":0.124},{"t":1139.4,"cpu":1.92,"iowait":0.0,"steal":0.0,"load1":0.46,"mem_mb":1151.0,"swap_mb":0.0,"stack_rss_mb":2840.94,"stack_procs":266.0,"stack_fds":4278.0,"disk_w":0.004},{"t":1147.8,"cpu":29.11,"iowait":0.0,"steal":0.0,"load1":0.5,"mem_mb":1153.4,"swap_mb":0.0,"stack_rss_mb":2840.97,"stack_procs":266.0,"stack_fds":4278.0,"disk_w":0.0},{"t":1156.2,"cpu":2.86,"iowait":0.0,"steal":0.0,"load1":0.51,"mem_mb":1153.3,"swap_mb":0.0,"stack_rss_mb":2840.97,"stack_procs":266.0,"stack_fds":4278.0,"disk_w":0.011},{"t":1164.5,"cpu":1.93,"iowait":0.0,"steal":0.0,"load1":0.43,"mem_mb":1153.3,"swap_mb":0.0,"stack_rss_mb":2840.97,"stack_procs":266.0,"stack_fds":4278.0,"disk_w":0.004},{"t":1172.9,"cpu":2.39,"iowait":0.0,"steal":0.0,"load1":0.39,"mem_mb":1153.3,"swap_mb":0.0,"stack_rss_mb":2840.97,"stack_procs":266.0,"stack_fds":4278.0,"disk_w":0.007},{"t":1180.1,"cpu":0.98,"iowait":0.0,"steal":0.0,"load1":0.41,"mem_mb":802.8,"swap_mb":0.0,"stack_rss_mb":935.5,"stack_procs":86.0,"stack_fds":1508.0,"disk_w":0.0},{"t":1188.3,"cpu":50.98,"iowait":0.0,"steal":0.0,"load1":0.38,"mem_mb":804.5,"swap_mb":0.0,"stack_rss_mb":935.58,"stack_procs":86.0,"stack_fds":1511.0,"disk_w":0.0},{"t":1196.5,"cpu":1.46,"iowait":0.0,"steal":0.0,"load1":0.47,"mem_mb":793.8,"swap_mb":0.0,"stack_rss_mb":935.58,"stack_procs":86.0,"stack_fds":1507.0,"disk_w":0.004},{"t":1204.6,"cpu":1.98,"iowait":0.0,"steal":0.0,"load1":0.4,"mem_mb":768.4,"swap_mb":0.0,"stack_rss_mb":780.21,"stack_procs":71.0,"stack_fds":1290.0,"disk_w":0.0},{"t":1212.8,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.44,"mem_mb":768.4,"swap_mb":0.0,"stack_rss_mb":780.21,"stack_procs":71.0,"stack_fds":1290.0,"disk_w":0.008},{"t":1220.9,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.38,"mem_mb":732.4,"swap_mb":0.0,"stack_rss_mb":536.1,"stack_procs":47.0,"stack_fds":947.0,"disk_w":0.0},{"t":1229.0,"cpu":24.75,"iowait":0.0,"steal":0.0,"load1":0.35,"mem_mb":714.4,"swap_mb":0.0,"stack_rss_mb":449.3,"stack_procs":38.0,"stack_fds":827.0,"disk_w":0.042},{"t":1237.1,"cpu":0.5,"iowait":0.0,"steal":0.0,"load1":0.29,"mem_mb":714.4,"swap_mb":0.0,"stack_rss_mb":449.3,"stack_procs":38.0,"stack_fds":827.0,"disk_w":0.004},{"t":1244.2,"cpu":1.47,"iowait":0.0,"steal":0.0,"load1":0.27,"mem_mb":701.8,"swap_mb":0.0,"stack_rss_mb":399.11,"stack_procs":33.0,"stack_fds":756.0,"disk_w":0.0},{"t":1252.3,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.23,"mem_mb":701.8,"swap_mb":0.0,"stack_rss_mb":399.11,"stack_procs":33.0,"stack_fds":756.0,"disk_w":0.035},{"t":1260.4,"cpu":0.99,"iowait":0.0,"steal":0.0,"load1":0.19,"mem_mb":701.5,"swap_mb":0.0,"stack_rss_mb":393.99,"stack_procs":32.0,"stack_fds":738.0,"disk_w":0.0},{"t":1268.5,"cpu":2.97,"iowait":0.99,"steal":0.0,"load1":0.18,"mem_mb":701.0,"swap_mb":0.0,"stack_rss_mb":414.91,"stack_procs":35.0,"stack_fds":798.0,"disk_w":0.757},{"t":1276.6,"cpu":2.99,"iowait":0.0,"steal":0.0,"load1":0.15,"mem_mb":707.9,"swap_mb":0.0,"stack_rss_mb":462.91,"stack_procs":40.0,"stack_fds":888.0,"disk_w":0.147},{"t":1284.7,"cpu":1.49,"iowait":0.0,"steal":0.0,"load1":0.12,"mem_mb":709.8,"swap_mb":0.0,"stack_rss_mb":462.93,"stack_procs":40.0,"stack_fds":893.0,"disk_w":0.077},{"t":1292.8,"cpu":3.94,"iowait":0.0,"steal":0.0,"load1":0.11,"mem_mb":710.1,"swap_mb":0.0,"stack_rss_mb":463.15,"stack_procs":40.0,"stack_fds":884.0,"disk_w":0.154},{"t":1300.9,"cpu":2.48,"iowait":0.5,"steal":0.0,"load1":0.1,"mem_mb":710.0,"swap_mb":0.0,"stack_rss_mb":456.18,"stack_procs":39.0,"stack_fds":858.0,"disk_w":0.158}]},"capacity":{"plan_id":"g6-dedicated-2","vps_catalog":{"g6-nanode-1":{"label":"Nanode 1GB","vcpus":1,"ram_mb":1024,"monthly_usd":5.0,"hourly_usd":0.0075},"g6-standard-1":{"label":"Shared 2GB","vcpus":1,"ram_mb":2048,"monthly_usd":12.0,"hourly_usd":0.018},"g6-standard-2":{"label":"Shared 4GB","vcpus":2,"ram_mb":4096,"monthly_usd":24.0,"hourly_usd":0.036},"g6-standard-4":{"label":"Shared 8GB","vcpus":4,"ram_mb":8192,"monthly_usd":48.0,"hourly_usd":0.072},"g6-dedicated-2":{"label":"Dedicated 4GB","vcpus":2,"ram_mb":4096,"monthly_usd":36.0,"hourly_usd":0.054},"g6-dedicated-4":{"label":"Dedicated 8GB","vcpus":4,"ram_mb":8192,"monthly_usd":72.0,"hourly_usd":0.108},"g6-dedicated-8":{"label":"Dedicated 16GB","vcpus":8,"ram_mb":16384,"monthly_usd":144.0,"hourly_usd":0.216}},"targets":{"chatmail":{"role":"chatmail","vps":{"plan_id":"g6-dedicated-2","label":"Dedicated 4GB","vcpus":2,"ram_mb":4096,"usable_ram_mb":3456,"monthly_usd":36.0,"hourly_usd":0.054},"workload_assumptions":{"msgs_per_user_hour":12.0,"group_fanout_multiplier":1.6,"deliveries_per_user_hour":19.2,"deliveries_per_sec_per_user":0.005333},"q1_max_throughput":{"peak_fair_e2e_mps":84.96,"slo_max_e2e_mps":84.96,"fan_in_1k_send_mps":50.65,"fan_in_1k_fetch_mps":3550.62,"fan_in_1k_leaked":0,"realistic_p50_ms":108.81},"measured_slopes":{"base_rss_mb":211.98,"peak_rss_mb":3489.65,"peak_sys_mem_mb":1276.4,"mb_per_idle_user":1.54,"cpu_ms_per_delivery":117.305,"fds_per_user":18.12,"total_cpu_sec":315.08,"total_deliveries_measured":2686,"process_count":50},"q2_natural_user_capacity":{"max_concurrent_users":2106,"binding_bottleneck":"RAM","ceilings":{"RAM":2106,"Throughput SLO":11150,"CPU (70% target)":2135,"File Descriptors":3503}},"q3_costs":{"vps_monthly_usd":36.0,"cost_per_1k_users_month_usd":17.09,"cost_per_1m_messages_usd":1.2365,"scaling_tiers":[{"users":1000,"vps_count":1,"monthly_usd":36.0,"annual_usd":432.0},{"users":10000,"vps_count":5,"monthly_usd":180.0,"annual_usd":2160.0},{"users":50000,"vps_count":24,"monthly_usd":864.0,"annual_usd":10368.0}]}},"madmail":{"role":"madmail","vps":{"plan_id":"g6-dedicated-2","label":"Dedicated 4GB","vcpus":2,"ram_mb":4096,"usable_ram_mb":3456,"monthly_usd":36.0,"hourly_usd":0.054},"workload_assumptions":{"msgs_per_user_hour":12.0,"group_fanout_multiplier":1.6,"deliveries_per_user_hour":19.2,"deliveries_per_sec_per_user":0.005333},"q1_max_throughput":{"peak_fair_e2e_mps":824.86,"slo_max_e2e_mps":824.86,"fan_in_1k_send_mps":1238.27,"fan_in_1k_fetch_mps":4148.86,"fan_in_1k_leaked":0,"realistic_p50_ms":9.14},"measured_slopes":{"base_rss_mb":38.68,"peak_rss_mb":89.6,"peak_sys_mem_mb":460.3,"mb_per_idle_user":0.142,"cpu_ms_per_delivery":2.76,"fds_per_user":1.31,"total_cpu_sec":53.11,"total_deliveries_measured":19243,"process_count":1},"q2_natural_user_capacity":{"max_concurrent_users":24065,"binding_bottleneck":"RAM","ceilings":{"RAM":24065,"Throughput SLO":108262,"CPU (70% target)":31305,"File Descriptors":48464}},"q3_costs":{"vps_monthly_usd":36.0,"cost_per_1k_users_month_usd":1.5,"cost_per_1m_messages_usd":0.1082,"scaling_tiers":[{"users":1000,"vps_count":1,"monthly_usd":36.0,"annual_usd":432.0},{"users":10000,"vps_count":1,"monthly_usd":36.0,"annual_usd":432.0},{"users":50000,"vps_count":3,"monthly_usd":108.0,"annual_usd":1296.0}]}}},"comparison":{"throughput_ratio_mm_vs_cm":9.71,"user_capacity_ratio_mm_vs_cm":11.43,"annual_savings_10k_users_usd":1728.0}}};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const fmtRatio = r => (r >= 10 ? r.toFixed(1) : r.toFixed(2)) + "x";
+const fmtInt = n => Math.round(n || 0).toLocaleString("en-US");
+
+const scOrder = [];
+const bySc = {};
+const rolesSet = new Set();
+for (const r of DATA.results) {
+  rolesSet.add(r.role);
+  if (!bySc[r.scenario]) {
+    bySc[r.scenario] = { label: r.label, scenario: r.scenario, roles: {} };
+    scOrder.push(r.scenario);
+  }
+  bySc[r.scenario].roles[r.role] = r;
+}
+const hasBoth = rolesSet.has("madmail") && rolesSet.has("chatmail");
+
+function computeWinner(mm, cm) {
+  if (!mm || !cm) return null;
+  if (mm.ok && !cm.ok) return { winner: "madmail", label: "Madmail (PASS)" };
+  if (cm.ok && !mm.ok) return { winner: "chatmail", label: "Chatmail (PASS)" };
+  if (!mm.ok && !cm.ok) return { winner: "tie", label: "Both FAIL" };
+  const sm = mm.score, sc = cm.score;
+  if (sm.val == null || sc.val == null || sm.val <= 0 || sc.val <= 0) return { winner: "tie", label: "Tie" };
+  const ratio = sm.dir === "higher" ? (sm.val / sc.val) : (sc.val / sm.val);
+  if (ratio >= 1.05) return { winner: "madmail", label: fmtRatio(ratio) + " Madmail" };
+  if (ratio <= 0.95) return { winner: "chatmail", label: fmtRatio(1 / ratio) + " Chatmail" };
+  return { winner: "tie", label: "~Parity" };
+}
+
+// Header & KPI Strip
+const total = DATA.results.length;
+const passed = DATA.results.filter(r => r.ok).length;
+document.getElementById("metaPill").textContent = (DATA.run_names[0] || "run") + " | " + DATA.profile.toUpperCase();
+
+let mmWins = 0, cmWins = 0, ties = 0;
+if (hasBoth) {
+  for (const s of scOrder) {
+    const w = computeWinner(bySc[s].roles.madmail, bySc[s].roles.chatmail);
+    if (!w) continue;
+    if (w.winner === "madmail") mmWins++;
+    else if (w.winner === "chatmail") cmWins++;
+    else ties++;
+  }
+}
+
+const bannerEl = document.getElementById("winnerBanner");
+if (hasBoth) {
+  const overall = mmWins > cmWins ? "Madmail Dominates Head-to-Head" : (cmWins > mmWins ? "Chatmail Relay Leads" : "Head-to-Head Parity");
+  const color = mmWins > cmWins ? "var(--cyan)" : (cmWins > mmWins ? "var(--amber)" : "var(--text)");
+  bannerEl.innerHTML =
+    `<div><div class="banner-title" style="color:${color}">${overall}</div>` +
+    `<div class="banner-sub">Dedicated CPU &bull; Linode Cloud VLAN &bull; Strictly Sequential &bull; Multi-Client Fair</div></div>` +
+    `<div style="display:flex;gap:6px;flex-wrap:wrap">` +
+    `<span class="pill pill-mm">Madmail ${mmWins} wins</span>` +
+    `<span class="pill pill-cm">Chatmail ${cmWins} wins</span>` +
+    (ties ? `<span class="pill pill-tie">${ties} parity</span>` : ``) + `</div>`;
+} else {
+  bannerEl.innerHTML =
+    `<div><div class="banner-title">Target: ${esc(Array.from(rolesSet).join(", ").toUpperCase())}</div>` +
+    `<div class="banner-sub">${passed}/${total} scenarios passed</div></div>` +
+    `<span class="pill ${passed===total?'pill-ok':'pill-fail'}">${passed===total?'ALL PASS':'CHECK FAILS'}</span>`;
+}
+
+const capTargets = (DATA.capacity && DATA.capacity.targets) || {};
+const mmCap = capTargets.madmail;
+const cmCap = capTargets.chatmail;
+const heroKpis = [
+  { v: `${passed}/${total}`, l: "Suite Passed", s: scOrder.length + " benchmarks", c: passed===total?"var(--green)":"var(--red)" },
+];
+if (mmCap) heroKpis.push({ v: `${mmCap.q1_max_throughput.peak_fair_e2e_mps}/s`, l: "Madmail Max E2E", s: `SLO ${mmCap.q1_max_throughput.slo_max_e2e_mps}/s`, c: "var(--cyan)" });
+if (cmCap) heroKpis.push({ v: `${cmCap.q1_max_throughput.peak_fair_e2e_mps}/s`, l: "Chatmail Max E2E", s: `SLO ${cmCap.q1_max_throughput.slo_max_e2e_mps}/s`, c: "var(--amber)" });
+if (mmCap) heroKpis.push({ v: fmtInt(mmCap.q2_natural_user_capacity.max_concurrent_users), l: "Madmail Users/VPS", s: mmCap.q2_natural_user_capacity.binding_bottleneck, c: "var(--cyan)" });
+if (cmCap) heroKpis.push({ v: fmtInt(cmCap.q2_natural_user_capacity.max_concurrent_users), l: "Chatmail Users/VPS", s: cmCap.q2_natural_user_capacity.binding_bottleneck, c: "var(--amber)" });
+document.getElementById("kpiStrip").innerHTML = heroKpis.map(k =>
+  `<div class="kpi"><div class="l">${esc(k.l)}</div><div class="v num" style="color:${k.c}">${esc(k.v)}</div><div class="s">${esc(k.s)}</div></div>`
+).join("");
+
+// ---------- TAB 1: INTERACTIVE Q1-Q3 SIMULATOR ----------
+const catalog = (DATA.capacity && DATA.capacity.vps_catalog) || {};
+const vpsSelect = document.getElementById("vpsSelect");
+const defaultPlan = (DATA.capacity && DATA.capacity.plan_id) || "g6-dedicated-2";
+for (const [id, sp] of Object.entries(catalog)) {
+  const opt = document.createElement("option");
+  opt.value = id;
+  opt.textContent = `${sp.label} (${sp.vcpus} vCPU / ${sp.ram_mb/1024} GB — $${sp.monthly_usd}/mo)`;
+  if (id === defaultPlan) opt.selected = true;
+  vpsSelect.appendChild(opt);
+}
+
+function evalDynamicCapacity(baseModel, planId, msgsHr, fanout) {
+  const sp = catalog[planId] || baseModel.vps;
+  const scaleCpu = sp.vcpus / Math.max(1, baseModel.vps.vcpus);
+  const usableRam = Math.max(512, sp.ram_mb - 640);
+  const slopes = baseModel.measured_slopes;
+  const delivPerSec = (msgsHr * fanout) / 3600.0;
+  const delivPerMo = msgsHr * fanout * 24.0 * 30.0;
+  const sloMps = baseModel.q1_max_throughput.slo_max_e2e_mps * scaleCpu;
+
+  const cRam = Math.floor(Math.max(0, usableRam - slopes.base_rss_mb) / Math.max(0.08, slopes.mb_per_idle_user));
+  const cTp = sloMps > 0 ? Math.floor((sloMps * 0.70) / Math.max(1e-6, delivPerSec)) : 0;
+  const cpuPerUser = (slopes.cpu_ms_per_delivery / 1000.0) * delivPerSec + 0.00003;
+  const cCpu = Math.floor((0.70 * sp.vcpus) / Math.max(1e-6, cpuPerUser));
+  const cFd = Math.floor((65536 - 2048) / Math.max(1.2, slopes.fds_per_user));
+  const ceilings = { "RAM": cRam, "Throughput SLO": cTp, "CPU (70%)": cCpu, "File Descriptors": cFd };
+  const valid = Object.entries(ceilings).filter(([,v]) => v > 0);
+  let bottleneck = "Throughput SLO", maxUsers = 0;
+  if (valid.length) {
+    valid.sort((a,b) => a[1] - b[1]);
+    bottleneck = valid[0][0];
+    maxUsers = valid[0][1];
+  }
+  const cost1k = maxUsers > 0 ? (sp.monthly_usd / maxUsers) * 1000 : 0;
+  const cost1m = maxUsers > 0 ? (sp.monthly_usd / (maxUsers * delivPerMo)) * 1e6 : 0;
+  return { sp, maxUsers, bottleneck, ceilings, cost1k, cost1m, sloMps, peakMps: baseModel.q1_max_throughput.peak_fair_e2e_mps * scaleCpu };
+}
+
+function renderExec() {
+  const planId = vpsSelect.value || defaultPlan;
+  const msgsHr = parseFloat(document.getElementById("msgHrSlider").value);
+  const fanout = parseFloat(document.getElementById("fanoutSlider").value);
+  const sp = catalog[planId] || { monthly_usd: 36, label: planId };
+  document.getElementById("vpsPriceLbl").textContent = `$${sp.monthly_usd}/mo`;
+  document.getElementById("msgHrLbl").textContent = `${msgsHr}/hr`;
+  document.getElementById("fanoutLbl").textContent = `${fanout.toFixed(1)}x`;
+
+  const mm = mmCap ? evalDynamicCapacity(mmCap, planId, msgsHr, fanout) : null;
+  const cm = cmCap ? evalDynamicCapacity(cmCap, planId, msgsHr, fanout) : null;
+
+  const q1Ratio = (mm && cm && cm.peakMps > 0) ? `<span class="pill pill-mm">${fmtRatio(mm.peakMps / cm.peakMps)} faster</span>` : "";
+  const q2Ratio = (mm && cm && cm.maxUsers > 0) ? `<span class="pill pill-mm">${fmtRatio(mm.maxUsers / cm.maxUsers)} more users</span>` : "";
+  const q3Ratio = (mm && cm && mm.cost1k > 0) ? `<span class="pill pill-ok">${fmtRatio(cm.cost1k / mm.cost1k)} cheaper</span>` : "";
+
+  document.getElementById("execAnswers").innerHTML = `
+    <div class="card">
+      <h3><span><span class="qtag">Q1</span> Max Fair Throughput</span>${q1Ratio}</h3>
+      <div class="big-pair">
+        <div class="big-box"><div class="bl">Madmail Peak</div><div class="bv num" style="color:var(--cyan)">${mm ? mm.peakMps.toFixed(1)+'/s' : '-'}</div><div class="bl">SLO: ${mm ? mm.sloMps.toFixed(1)+'/s' : '-'}</div></div>
+        <div class="big-box"><div class="bl">Chatmail Peak</div><div class="bv num" style="color:var(--amber)">${cm ? cm.peakMps.toFixed(1)+'/s' : '-'}</div><div class="bl">SLO: ${cm ? cm.sloMps.toFixed(1)+'/s' : '-'}</div></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted)">Measured via multi-client waves (&le;8 msgs/account) so cmdeploy is never rate-limited.</div>
+    </div>
+    <div class="card">
+      <h3><span><span class="qtag">Q2</span> Max Natural Users</span>${q2Ratio}</h3>
+      <div class="big-pair">
+        <div class="big-box"><div class="bl">Madmail</div><div class="bv num" style="color:var(--cyan)">${mm ? fmtInt(mm.maxUsers) : '-'}</div><div class="bl">Limit: ${mm ? esc(mm.bottleneck) : '-'}</div></div>
+        <div class="big-box"><div class="bl">Chatmail</div><div class="bv num" style="color:var(--amber)">${cm ? fmtInt(cm.maxUsers) : '-'}</div><div class="bl">Limit: ${cm ? esc(cm.bottleneck) : '-'}</div></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted)">Active users @ ${msgsHr} msgs/hr &times; ${fanout.toFixed(1)}x fan-out on ${esc(sp.label)}.</div>
+    </div>
+    <div class="card">
+      <h3><span><span class="qtag">Q3</span> Unit Cost Economics</span>${q3Ratio}</h3>
+      <div class="big-pair">
+        <div class="big-box"><div class="bl">Madmail $/1k Users</div><div class="bv num" style="color:var(--cyan)">${mm ? '$'+mm.cost1k.toFixed(2) : '-'}</div><div class="bl">${mm ? '$'+mm.cost1m.toFixed(3)+'/1M msgs' : '-'}</div></div>
+        <div class="big-box"><div class="bl">Chatmail $/1k Users</div><div class="bv num" style="color:var(--amber)">${cm ? '$'+cm.cost1k.toFixed(2) : '-'}</div><div class="bl">${cm ? '$'+cm.cost1m.toFixed(3)+'/1M msgs' : '-'}</div></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted)">Monthly server cost per 1,000 concurrent natural users.</div>
+    </div>`;
+
+  // Bottleneck chart
+  const bCards = [];
+  for (const [name, obj, col] of [["MADMAIL", mm, "#22d3ee"], ["CHATMAIL RELAY", cm, "#f59e0b"]]) {
+    if (!obj) continue;
+    const maxC = Math.max(...Object.values(obj.ceilings), 1);
+    const bars = Object.entries(obj.ceilings).map(([k, v]) => {
+      const isLim = k === obj.bottleneck;
+      const pct = Math.max(4, (Math.log10(v + 10) / Math.log10(maxC + 10)) * 100);
+      return `<div class="bar-row" style="margin-bottom:7px"><div class="bar-lbl"><span style="font-weight:${isLim?800:600};color:${isLim?'#fda4af':'#cbd5e1'}">${esc(k)}${isLim?' (BOTTLENECK)':''}</span><span class="num">${fmtInt(v)} users</span></div>` +
+        `<div class="bar-track" style="height:13px"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${isLim?'#f43f5e':col}"></div></div></div>`;
+    }).join("");
+    bCards.push(`<div class="card"><h3><span style="color:${col}">${name}</span><span class="pill ${name==='MADMAIL'?'pill-mm':'pill-cm'}">Max ${fmtInt(obj.maxUsers)}</span></h3>${bars}</div>`);
+  }
+  document.getElementById("bottleneckChart").innerHTML = bCards.join("") || `<div class="empty">No capacity data.</div>`;
+
+  // Scaling Cost Table
+  const tiers = [1000, 10000, 50000];
+  let rows = "";
+  for (const u of tiers) {
+    const mmV = mm && mm.maxUsers > 0 ? Math.ceil(u / mm.maxUsers) : 0;
+    const cmV = cm && cm.maxUsers > 0 ? Math.ceil(u / cm.maxUsers) : 0;
+    const mmMo = mmV * sp.monthly_usd;
+    const cmMo = cmV * sp.monthly_usd;
+    const saveYr = Math.max(0, (cmMo - mmMo) * 12);
+    rows += `<tr><td><b>${fmtInt(u)} users</b></td>` +
+      `<td class="num" style="color:#fcd34d">${cmV ? cmV+' VPS ($'+fmtInt(cmMo)+'/mo)' : '-'}</td>` +
+      `<td class="num" style="color:#67e8f9">${mmV ? mmV+' VPS ($'+fmtInt(mmMo)+'/mo)' : '-'}</td>` +
+      `<td class="num"><span class="pill pill-ok">Save $${fmtInt(saveYr)}/yr</span></td></tr>`;
+  }
+  document.getElementById("costTable").innerHTML =
+    `<table><thead><tr><th>Target Scale</th><th>Chatmail Relay</th><th>Madmail</th><th>Annual Savings</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+vpsSelect.addEventListener("change", renderExec);
+document.getElementById("msgHrSlider").addEventListener("input", renderExec);
+document.getElementById("fanoutSlider").addEventListener("input", renderExec);
+
+// ---------- TAB 2: SCORECARD ----------
+function renderScorecard() {
+  const el = document.getElementById("scorecardTable");
+  if (!scOrder.length) { el.innerHTML = `<div class="empty">No scenario results.</div>`; return; }
+  if (hasBoth) {
+    let rows = "";
+    for (const s of scOrder) {
+      const e = bySc[s], mm = e.roles.madmail, cm = e.roles.chatmail;
+      const w = computeWinner(mm, cm);
+      const cls = !w ? "pill-tie" : (w.winner==="madmail"?"pill-mm":(w.winner==="chatmail"?"pill-cm":"pill-tie"));
+      rows += `<tr class="clickable" data-sc="${esc(s)}"><td><b>${esc(e.label)}</b></td>` +
+        `<td class="num" style="color:${cm && cm.ok?'#fde68a':'#fda4af'}">${esc(cm ? cm.score.text : '-')}</td>` +
+        `<td class="num" style="color:${mm && mm.ok?'#a5f3fc':'#fda4af'}">${esc(mm ? mm.score.text : '-')}</td>` +
+        `<td><span class="pill ${cls}">${esc(w ? w.label : '-')}</span></td></tr>`;
+    }
+    el.innerHTML = `<table><thead><tr><th>Benchmark</th><th>Chatmail Relay</th><th>Madmail</th><th>Winner</th></tr></thead><tbody>${rows}</tbody></table>`;
+  } else {
+    let rows = "";
+    for (const r of DATA.results) {
+      rows += `<tr class="clickable" data-sc="${esc(r.scenario)}"><td><b>${esc(r.label)}</b></td><td>${esc(r.role)}</td>` +
+        `<td><span class="pill ${r.ok?'pill-ok':'pill-fail'}">${r.ok?'PASS':'FAIL'}</span></td>` +
+        `<td class="num">${esc(r.score.text)}</td><td class="num">${r.duration_sec.toFixed(1)}s</td></tr>`;
+    }
+    el.innerHTML = `<table><thead><tr><th>Benchmark</th><th>Target</th><th>Status</th><th>Result</th><th>Time</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+  el.querySelectorAll("tr.clickable").forEach(tr => {
+    tr.addEventListener("click", () => {
+      const sc = tr.getAttribute("data-sc");
+      const box = document.getElementById("rowDetail");
+      const entry = bySc[sc];
+      if (!entry) return;
+      if (box.dataset.open === sc && box.style.display !== "none") { box.style.display = "none"; return; }
+      box.dataset.open = sc;
+      box.style.display = "block";
+      const dump = {};
+      for (const [role, obj] of Object.entries(entry.roles)) {
+        dump[role] = { ok: obj.ok, duration_sec: obj.duration_sec, error: obj.error || undefined, metrics: obj.metrics };
+      }
+      box.innerHTML = `<div class="detail-box"><b>${esc(entry.label)}</b>\n${esc(JSON.stringify(dump, null, 2))}</div>`;
+    });
+  });
+}
+
+// ---------- TAB 3: LATENCY & WHISKER PLOT ----------
+let latMode = "p50", latScale = "linear";
+function scalePct(val, maxVal, mode) {
+  if (val <= 0 || maxVal <= 0) return 0;
+  if (mode === "log") return Math.max(3, (Math.log10(val + 1) / Math.log10(maxVal + 1)) * 100);
+  return Math.max(2, (val / maxVal) * 100);
+}
+
+function renderLatency() {
+  const el = document.getElementById("latencyChart");
+  const items = [];
+  for (const s of scOrder) {
+    const mm = bySc[s].roles.madmail, cm = bySc[s].roles.chatmail;
+    const lm = mm ? mm.lat : null, lc = cm ? cm.lat : null;
+    if ((lm && lm.p50 > 0) || (lc && lc.p50 > 0)) items.push({ label: bySc[s].label, mm: lm, cm: lc });
+  }
+  if (!items.length) { el.innerHTML = `<div class="empty">No latency samples.</div>`; return; }
+
+  if (latMode === "whisker") {
+    const maxV = Math.max(550, ...items.flatMap(i => [i.mm ? i.mm.p99 : 0, i.cm ? i.cm.p99 : 0]));
+    const W = 560, L = 165, R = 16, rowH = 38, H = items.length * rowH + 30;
+    const xOf = v => L + (scalePct(v, maxV, latScale) / 100) * (W - L - R);
+    const sloX = xOf(500);
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+    svg += `<line x1="${sloX.toFixed(1)}" y1="12" x2="${sloX.toFixed(1)}" y2="${H-16}" stroke="#f43f5e" stroke-dasharray="4,3" stroke-width="1.2" opacity="0.7"/>`;
+    svg += `<text x="${sloX.toFixed(1)}" y="10" fill="#fda4af" font-size="9" text-anchor="middle">500ms SLO</text>`;
+    items.forEach((it, idx) => {
+      const y = 24 + idx * rowH;
+      svg += `<text x="0" y="${y+8}" fill="#cbd5e1" font-size="10.5" font-weight="600">${esc(it.label.slice(0,26))}</text>`;
+      if (it.mm && it.mm.p50 > 0) {
+        const x1 = xOf(it.mm.min), x50 = xOf(it.mm.p50), x95 = xOf(it.mm.p95), x99 = xOf(it.mm.p99);
+        svg += `<line x1="${x1.toFixed(1)}" y1="${y}" x2="${x99.toFixed(1)}" y2="${y}" stroke="#22d3ee" stroke-width="2" opacity="0.5"/>`;
+        svg += `<rect x="${x50.toFixed(1)}" y="${y-4}" width="${Math.max(3, x95-x50).toFixed(1)}" height="8" rx="2" fill="#22d3ee"/>`;
+        svg += `<circle cx="${x50.toFixed(1)}" cy="${y}" r="3.2" fill="#ecfeff"/>`;
+      }
+      if (it.cm && it.cm.p50 > 0) {
+        const y2 = y + 13;
+        const x1 = xOf(it.cm.min), x50 = xOf(it.cm.p50), x95 = xOf(it.cm.p95), x99 = xOf(it.cm.p99);
+        svg += `<line x1="${x1.toFixed(1)}" y1="${y2}" x2="${x99.toFixed(1)}" y2="${y2}" stroke="#f59e0b" stroke-width="2" opacity="0.5"/>`;
+        svg += `<rect x="${x50.toFixed(1)}" y="${y2-4}" width="${Math.max(3, x95-x50).toFixed(1)}" height="8" rx="2" fill="#f59e0b"/>`;
+        svg += `<circle cx="${x50.toFixed(1)}" cy="${y2}" r="3.2" fill="#fef3c7"/>`;
+      }
+    });
+    svg += `</svg>`;
+    el.innerHTML = svg;
+    return;
+  }
+
+  const maxV = Math.max(...items.flatMap(i => [i.mm ? (i.mm[latMode]||0) : 0, i.cm ? (i.cm[latMode]||0) : 0]), 1);
+  el.innerHTML = items.map(it => {
+    const vm = it.mm ? (it.mm[latMode] || 0) : 0;
+    const vc = it.cm ? (it.cm[latMode] || 0) : 0;
+    let badge = "";
+    if (vm > 0 && vc > 0) {
+      if (vc > vm * 1.05) badge = `<span class="pill pill-mm">${fmtRatio(vc / vm)} faster</span>`;
+      else if (vm > vc * 1.05) badge = `<span class="pill pill-cm">${fmtRatio(vm / vc)} faster</span>`;
+    }
+    let bars = "";
+    if (vm > 0) bars += `<div class="bar-track"><div class="bar-fill" style="width:${scalePct(vm,maxV,latScale).toFixed(1)}%;background:linear-gradient(90deg,#0891b2,#22d3ee)"></div><span class="bar-val num">Madmail ${vm.toFixed(2)} ms</span></div>`;
+    if (vc > 0) bars += `<div class="bar-track"><div class="bar-fill" style="width:${scalePct(vc,maxV,latScale).toFixed(1)}%;background:linear-gradient(90deg,#d97706,#fbbf24)"></div><span class="bar-val num">Chatmail ${vc.toFixed(2)} ms</span></div>`;
+    return `<div class="bar-row"><div class="bar-lbl"><span class="bar-name">${esc(it.label)}</span>${badge}</div>${bars}</div>`;
+  }).join("");
+}
+
+// ---------- TAB 4: MULTI-CLIENT SCALING CURVES & THROUGHPUT ----------
+let tpScale = "linear";
+function buildLineChartSVG(title, xVals, seriesList, yUnit, sloLine) {
+  const W = 420, H = 185, padL = 46, padR = 14, padT = 22, padB = 28;
+  const allY = seriesList.flatMap(s => s.pts.map(p => p.y));
+  const maxY = Math.max(sloLine || 0, ...allY, 1) * 1.12;
+  const minX = Math.min(...xVals), maxX = Math.max(...xVals, minX + 1);
+  const xOf = x => padL + ((x - minX) / Math.max(1, maxX - minX)) * (W - padL - padR);
+  const yOf = y => H - padB - (y / maxY) * (H - padT - padB);
+
+  let svg = `<div class="card"><h3><span>${esc(title)}</span><span class="meta-pill">${esc(yUnit)}</span></h3>`;
+  svg += `<svg viewBox="0 0 ${W} ${H}" width="100%" style="background:#080e1b;border-radius:8px;border:1px solid #1e2c44">`;
+  for (let g = 0; g <= 3; g++) {
+    const val = (maxY * g) / 3;
+    const y = yOf(val);
+    svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="#1e2a3f" stroke-width="1"/>`;
+    svg += `<text x="${padL-6}" y="${(y+3).toFixed(1)}" fill="#64748b" font-size="9" text-anchor="end">${val >= 100 ? Math.round(val) : val.toFixed(0)}</text>`;
+  }
+  if (sloLine) {
+    const sy = yOf(sloLine);
+    svg += `<line x1="${padL}" y1="${sy.toFixed(1)}" x2="${W-padR}" y2="${sy.toFixed(1)}" stroke="#f43f5e" stroke-dasharray="4,3" stroke-width="1.2"/>`;
+    svg += `<text x="${W-padR-2}" y="${(sy-4).toFixed(1)}" fill="#fda4af" font-size="8.5" text-anchor="end">500ms SLO</text>`;
+  }
+  for (const x of xVals) {
+    const xp = xOf(x);
+    svg += `<text x="${xp.toFixed(1)}" y="${H-8}" fill="#94a3b8" font-size="9.5" text-anchor="middle">${x}w</text>`;
+  }
+  for (const s of seriesList) {
+    if (!s.pts.length) continue;
+    const coords = s.pts.map(p => `${xOf(p.x).toFixed(1)},${yOf(p.y).toFixed(1)}`).join(" ");
+    svg += `<polyline points="${coords}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round"/>`;
+    for (const p of s.pts) {
+      const cx = xOf(p.x), cy = yOf(p.y);
+      svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.6" fill="${s.color}" stroke="#070c17" stroke-width="1.2"/>`;
+      svg += `<text x="${cx.toFixed(1)}" y="${(cy-7).toFixed(1)}" fill="${s.color}" font-size="8.5" font-weight="700" text-anchor="middle">${p.y >= 100 ? Math.round(p.y) : p.y.toFixed(1)}</text>`;
+    }
+  }
+  svg += `</svg></div>`;
+  return svg;
+}
+
+function renderThroughput() {
+  const scEl = document.getElementById("scalingCurves");
+  const mt = bySc["max-throughput"];
+  if (mt && (mt.roles.madmail || mt.roles.chatmail)) {
+    const mmW = (mt.roles.madmail && mt.roles.madmail.metrics && mt.roles.madmail.metrics.waves) || [];
+    const cmW = (mt.roles.chatmail && mt.roles.chatmail.metrics && mt.roles.chatmail.metrics.waves) || [];
+    const xs = Array.from(new Set([...mmW.map(w => w.workers), ...cmW.map(w => w.workers)])).sort((a,b) => a - b);
+    if (xs.length) {
+      scEl.innerHTML =
+        buildLineChartSVG("Achieved E2E Throughput vs Concurrency", xs, [
+          { color: "#22d3ee", pts: mmW.map(w => ({ x: w.workers, y: w.throughput_e2e_per_s || 0 })) },
+          { color: "#f59e0b", pts: cmW.map(w => ({ x: w.workers, y: w.throughput_e2e_per_s || 0 })) },
+        ], "msg/s", 0) +
+        buildLineChartSVG("E2E Tail Latency (p95) vs Concurrency", xs, [
+          { color: "#22d3ee", pts: mmW.map(w => ({ x: w.workers, y: (w.total_e2e_ms && w.total_e2e_ms.p95_ms) || 0 })) },
+          { color: "#f59e0b", pts: cmW.map(w => ({ x: w.workers, y: (w.total_e2e_ms && w.total_e2e_ms.p95_ms) || 0 })) },
+        ], "p95 ms", 500);
+    } else {
+      scEl.innerHTML = `<div class="empty">No scaling wave data recorded.</div>`;
+    }
+  } else {
+    scEl.innerHTML = `<div class="empty">Run max-throughput to populate scaling curves.</div>`;
+  }
+
+  const el = document.getElementById("throughputChart");
+  const order = [], map = {};
+  for (const r of DATA.results) {
+    for (const [lbl, val, unit] of (r.throughput || [])) {
+      if (!map[lbl]) { map[lbl] = { label: lbl, unit, mm: 0, cm: 0 }; order.push(lbl); }
+      if (r.role === "chatmail") map[lbl].cm = val;
+      else map[lbl].mm = val;
+    }
+  }
+  if (!order.length) { el.innerHTML = `<div class="empty">No throughput metrics.</div>`; return; }
+  const items = order.map(k => map[k]);
+  const maxV = Math.max(...items.flatMap(i => [i.mm, i.cm]), 1);
+  el.innerHTML = items.map(it => {
+    let badge = "";
+    if (it.mm > 0 && it.cm > 0) {
+      if (it.mm > it.cm * 1.05) badge = `<span class="pill pill-mm">${fmtRatio(it.mm / it.cm)} Madmail</span>`;
+      else if (it.cm > it.mm * 1.05) badge = `<span class="pill pill-cm">${fmtRatio(it.cm / it.mm)} Chatmail</span>`;
+    }
+    let bars = "";
+    if (it.mm > 0) bars += `<div class="bar-track"><div class="bar-fill" style="width:${scalePct(it.mm,maxV,tpScale).toFixed(1)}%;background:linear-gradient(90deg,#0891b2,#22d3ee)"></div><span class="bar-val num">Madmail ${it.mm.toFixed(1)} ${esc(it.unit)}</span></div>`;
+    if (it.cm > 0) bars += `<div class="bar-track"><div class="bar-fill" style="width:${scalePct(it.cm,maxV,tpScale).toFixed(1)}%;background:linear-gradient(90deg,#d97706,#fbbf24)"></div><span class="bar-val num">Chatmail ${it.cm.toFixed(1)} ${esc(it.unit)}</span></div>`;
+    return `<div class="bar-row"><div class="bar-lbl"><span class="bar-name">${esc(it.label)}</span>${badge}</div>${bars}</div>`;
+  }).join("");
+}
+
+// ---------- TAB 5: DUAL-OVERLAY 1 HZ TELEMETRY + SECTION 11 HYGIENE ----------
+function buildDualOverlaySVG(title, key, unit, maxFixed) {
+  const W = 400, H = 115, padL = 38, padR = 8, padT = 10, padB = 18;
+  const mmPts = (DATA.series && DATA.series.madmail) || [];
+  const cmPts = (DATA.series && DATA.series.chatmail) || [];
+  const allV = [...mmPts.map(p => p[key] || 0), ...cmPts.map(p => p[key] || 0)];
+  if (allV.length < 2) {
+    return `<div class="card"><h3><span>${esc(title)}</span><span class="meta-pill">${esc(unit)}</span></h3><div class="empty">No 1 Hz samples</div></div>`;
+  }
+  const maxV = Math.max(maxFixed || 0, ...allV, 0.1) * 1.08;
+  const poly = (pts, col) => {
+    if (pts.length < 2) return "";
+    const coords = pts.map((p, i) => {
+      const x = padL + (i / (pts.length - 1)) * (W - padL - padR);
+      const y = H - padB - ((p[key] || 0) / maxV) * (H - padT - padB);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+    const area = `${padL},${H-padB} ` + coords.join(" ") + ` ${W-padR},${H-padB}`;
+    return `<polygon points="${area}" fill="${col}" opacity="0.11"/><polyline points="${coords.join(" ")}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  };
+  const mmMax = mmPts.length ? Math.max(...mmPts.map(p => p[key] || 0)) : 0;
+  const cmMax = cmPts.length ? Math.max(...cmPts.map(p => p[key] || 0)) : 0;
+  let svg = `<div class="card"><h3><span>${esc(title)}</span><span class="meta-pill">MM ${mmMax.toFixed(1)} | CM ${cmMax.toFixed(1)} ${esc(unit)}</span></h3>`;
+  svg += `<svg viewBox="0 0 ${W} ${H}" width="100%" style="background:#080e1b;border-radius:8px;border:1px solid #1e2c44">`;
+  for (let g = 0; g <= 2; g++) {
+    const val = (maxV * g) / 2;
+    const y = H - padB - (val / maxV) * (H - padT - padB);
+    svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="#1e2a3f" stroke-width="1"/>`;
+    svg += `<text x="${padL-5}" y="${(y+3).toFixed(1)}" fill="#64748b" font-size="8.5" text-anchor="end">${val >= 100 ? Math.round(val) : val.toFixed(1)}</text>`;
+  }
+  svg += poly(cmPts, "#f59e0b") + poly(mmPts, "#22d3ee");
+  svg += `<text x="${padL}" y="${H-4}" fill="#64748b" font-size="8.5">0%</text><text x="${W-padR}" y="${H-4}" fill="#64748b" font-size="8.5" text-anchor="end">100% of run</text>`;
+  svg += `</svg></div>`;
+  return svg;
+}
+
+function renderTelemetry() {
+  document.getElementById("overlayCharts").innerHTML =
+    buildDualOverlaySVG("CPU Utilization", "cpu", "%", 100) +
+    buildDualOverlaySVG("Full-Stack Memory RSS", "stack_rss_mb", "MB", 0) +
+    buildDualOverlaySVG("Load Average (1m)", "load1", "", 1) +
+    buildDualOverlaySVG("Disk Write Throughput", "disk_w", "MB/s", 0);
+
+  const roles = Array.from(new Set([
+    ...Object.keys(DATA.telemetry || {}),
+    ...Object.keys(DATA.hygiene || {}),
+  ])).sort();
+  const hyEl = document.getElementById("hygieneCards");
+  if (!roles.length) { hyEl.innerHTML = `<div class="empty">No hygiene data.</div>`; return; }
+
+  hyEl.innerHTML = roles.map(role => {
+    const hy = (DATA.hygiene || {})[role] || {};
+    const ts = (DATA.telemetry || {})[role] || {};
+    const ok = hy.hygiene_ok !== false;
+    const col = role === "madmail" ? "#22d3ee" : "#f59e0b";
+    const stats = [
+      ["Stack RSS (Peak / End)", `${ts.stack_rss_max_mb ?? hy.rss_mb ?? 0} / ${hy.rss_mb ?? 0} MB`],
+      ["System Mem Peak / Swap", `${ts.mem_used_max_mb ?? 0} MB / ${ts.swap_used_max_mb ?? hy.swap_mb ?? 0} MB`],
+      ["Live Stack Processes", `${ts.stack_procs_max ?? hy.process_count ?? 1} peak (${hy.process_count ?? 1} end)`],
+      ["Total CPU-Seconds", `${ts.total_cpu_sec ?? 0} s (avg ${ts.cpu_avg_pct ?? 0}%)`],
+      ["Total Disk Written", `${hy.disk_written_mb ?? ts.disk_write_total_mb ?? 0} MB (delta +${hy.disk_delta_mb ?? 0} MB)`],
+      ["Orphan Blobs / Mail Files", `${hy.orphan_blob_files ?? 0} blobs (${hy.blob_mb ?? 0} MB) | ${hy.orphan_mail_files ?? 0} mail`],
+      ["Open FDs (Peak / End)", `${ts.stack_fds_max ?? hy.open_fds ?? 0} / ${hy.open_fds ?? 0}`],
+      ["SQLite / Critical Errors", `${hy.sqlite_mb ?? 0} MB | ${hy.critical_error_count ?? 0} errs`],
+    ];
+    return `<div class="card"><h3><span style="color:${col}">${esc(role.toUpperCase())}</span>` +
+      `<span class="pill ${ok?'pill-ok':'pill-fail'}">${ok?'HYGIENE PASS':'HYGIENE FAIL'}</span></h3>` +
+      `<div class="hgrid">${stats.map(([l,v]) => `<div class="hstat"><div class="hv num">${esc(v)}</div><div class="hl">${esc(l)}</div></div>`).join("")}</div></div>`;
+  }).join("");
+}
+
+// Wiring tabs & controls
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+  });
+});
+document.querySelectorAll("#latModeSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#latModeSeg button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    latMode = btn.dataset.mode;
+    renderLatency();
+  });
+});
+document.querySelectorAll("#latScaleSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#latScaleSeg button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    latScale = btn.dataset.scale;
+    renderLatency();
+  });
+});
+document.querySelectorAll("#tpScaleSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#tpScaleSeg button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    tpScale = btn.dataset.scale;
+    renderThroughput();
+  });
+});
+
+renderExec();
+renderScorecard();
+renderLatency();
+renderThroughput();
+renderTelemetry();
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+[project]
+name = "madbench"
+version = "0.1.0"
+description = "Reproducible end-to-end benchmarking suite and capacity/cost modeling toolkit for Madmail vs Chatmail Relay."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [
+    { name = "omidz4t" }
+]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+madbench = "madbench:main"
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"
